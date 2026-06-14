@@ -16,12 +16,15 @@ This is intentionally more rigorous than generic "chat with a PDF" projects. The
 - Worker-based orchestration
 - Typed .NET service boundaries
 - `Microsoft.Extensions.AI` abstractions
+- .NET-native AI evaluation habits
+- AI-ready ingestion and vector data boundaries
 - Secure LLM and tool-calling workflows
 - Enterprise-grade RAG with hybrid retrieval
 - Qdrant or Azure AI Search
 - .NET Aspire orchestration and observability
 - OpenTelemetry-style monitoring
 - Safety, privacy, and cost controls
+- Enough Python literacy to read common AI examples without leaving C# as the main stack
 
 ## Coding Default
 
@@ -34,6 +37,8 @@ Default stack:
 - ASP.NET Core Web API or minimal APIs
 - Worker Services for background jobs
 - `Microsoft.Extensions.AI` for modern .NET AI abstractions
+- `Microsoft.Extensions.AI.Evaluation` concepts for generative AI quality, safety, and regression testing
+- `Microsoft.Extensions.DataIngestion` and `Microsoft.Extensions.VectorData` concepts for AI-ready content and retrieval boundaries
 - ML.NET for classic ML when appropriate
 - Semantic Kernel or direct OpenAI-compatible SDK patterns when useful
 - Qdrant locally for vector search, with Azure AI Search as the enterprise cloud comparison
@@ -42,6 +47,7 @@ Default stack:
 - .NET Aspire for distributed app orchestration, containers, telemetry, and capstone work
 - OpenTelemetry concepts for traces, metrics, and logs
 - xUnit for tests
+- Optional Python literacy for notebooks, examples, and research tools
 
 Python may appear as optional comparison material, but it is not the main implementation language unless a specific industry tool is much clearer in Python.
 
@@ -75,20 +81,20 @@ Do not rush assessments. The goal is durable skill, not finishing the table.
 | 3 | Enterprise Data, Features, and Labels | Basic | Build datasets from messy structured data | C# parser for logs/JSON/CSV/XML plus dataset writer |
 | 4 | First Classifier | Basic | Train and evaluate a binary classifier | ML.NET classifier for anomaly/urgency/outcome detection |
 | 5 | Regression, Ranking, and Scoring | Basic | Predict numeric outcomes and rank candidates | ML.NET regression/ranking service |
-| 6 | Evaluation Fundamentals | Basic | Choose metrics based on product risk | Metrics library and threshold report |
+| 6 | Evaluation Fundamentals | Basic | Choose metrics based on product risk | Metrics library, threshold report, and first AI eval habits |
 | 7 | Feature Engineering for High-Density Data | Core ML | Turn messy technical data into safe features | Tested C# feature pipeline for logs/metadata/events |
-| 8 | Data Pipelines and Persistence | Core ML | Build repeatable ingestion jobs | Worker Service + durable store + idempotent parsing |
+| 8 | Data Pipelines and Persistence | Core ML | Build repeatable ingestion jobs | Worker Service + durable store + idempotent parsing + AI-ready ingestion notes |
 | 9 | Time-Based Validation and Backtesting | Core ML | Evaluate over time without leakage | Walk-forward/event-time evaluator in C# |
 | 10 | ML.NET Pipelines and Model Artifacts | Core ML | Train reproducible model artifacts | Train/save/load model pipeline with metadata |
 | 11 | Model Serving in .NET | Core ML | Serve predictions through a reliable boundary | ASP.NET Core prediction API with validation and telemetry |
 | 12 | Experiment Tracking and Error Analysis | Core ML | Improve models systematically | Experiment log store and slice reports |
 | 13 | Explainability and Human Review | Intermediate | Make AI outputs inspectable and safe to use | Explanation DTOs and review workflow |
-| 14 | LLM Foundations and Defensive Prompting | Intermediate | Build structured LLM features safely | `Microsoft.Extensions.AI` summarizer with JSON output and injection tests |
+| 14 | LLM Foundations and Defensive Prompting | Intermediate | Build structured LLM features safely | `Microsoft.Extensions.AI` summarizer with JSON output, transformer fundamentals, and injection tests |
 | 15 | Structured Outputs and Secure Tool Calling | Intermediate | Use LLMs as typed, permissioned components | Tool-calling workflow with strict validation gates |
-| 16 | Enterprise RAG and Hybrid Search | Advanced | Build grounded technical document/log Q&A | Qdrant or Azure AI Search hybrid retrieval prototype |
+| 16 | Enterprise RAG and Hybrid Search | Advanced | Build grounded technical document/log Q&A | Qdrant or Azure AI Search hybrid retrieval prototype with retrieval evals |
 | 17 | Agents and Workflow Orchestration | Advanced | Build tool-using AI workflows with guardrails | Approval-gated research agent |
-| 18 | Aspire, Deployment, Monitoring, and MLOps | Advanced | Operate AI systems after launch | Aspire app with API + worker + DB + vector store + telemetry |
-| 19 | AI Safety, Security, Privacy, and Cost | Advanced | Design AI systems for real constraints | Threat model plus guardrail implementation |
+| 18 | Aspire, Deployment, Monitoring, and MLOps | Advanced | Operate AI systems after launch | Aspire app with API + worker + DB + vector store + telemetry + CI/CD notes |
+| 19 | AI Safety, Security, Privacy, and Cost | Advanced | Design AI systems for real constraints | OWASP/NIST-informed threat model plus guardrail implementation |
 | 20 | Capstone and AI Engineer Portfolio | Advanced | Produce portfolio-quality proof of skill | Advanced Technical Log & Metadata Intelligence Agent |
 
 ## Detailed Module Plan
@@ -219,6 +225,7 @@ Lessons:
 - Calibration intuition
 - Cost of mistakes
 - Operational risk levels
+- First evaluation mindset for LLM/RAG systems: test sets, expected behavior, and regression checks
 
 Assignment:
 
@@ -272,6 +279,8 @@ Lessons:
 - Data validation
 - Logging failures
 - Recovering from partial ingestion
+- AI-ready ingestion concepts: chunkable content, stable IDs, metadata, and reprocessing
+- Where `Microsoft.Extensions.DataIngestion` could fit in a larger .NET AI app
 
 Assignment:
 
@@ -397,6 +406,9 @@ Goal: Learn how to build with LLMs as software components while introducing safe
 Lessons:
 
 - Tokens and context
+- Embeddings, attention, and the transformer mental model
+- Model limits: hallucination, stale knowledge, nondeterminism, and context loss
+- Fine-tuning vs prompting vs RAG
 - Prompt structure
 - Structured inputs
 - Structured outputs
@@ -450,11 +462,13 @@ Lessons:
 - Vector search
 - Keyword search
 - Hybrid retrieval
+- `Microsoft.Extensions.VectorData` as a .NET retrieval boundary
 - Reranking concepts
 - Qdrant local setup
 - Azure AI Search comparison
 - Citations and source filtering
 - Retrieval evaluation
+- Answer evaluation: groundedness, relevance, completeness, and refusal quality
 
 Assignment:
 
@@ -503,6 +517,9 @@ Lessons:
 - Monitoring quality
 - Data drift and concept drift
 - Rollback
+- Containers, environment promotion, and CI/CD gates
+- Auth, secrets, and tenant isolation for AI services
+- Cost dashboards and budgets
 
 Assignment:
 
@@ -528,6 +545,9 @@ Lessons:
 - Cost controls
 - Rate limits
 - Threat modeling
+- OWASP LLM risk categories
+- NIST AI risk management language: govern, map, measure, manage
+- Model, dependency, and data supply-chain risks
 
 Assignment:
 
@@ -582,9 +602,11 @@ Requirements:
 - Model, LLM, RAG, or agent component
 - .NET service or app integration
 - Evaluation metrics
+- LLM/RAG/agent evaluation report when relevant
 - Tests
 - Monitoring or logging
 - Safety constraints
+- Security, privacy, cost, and tenant-boundary notes
 - Documentation
 - Demo script
 

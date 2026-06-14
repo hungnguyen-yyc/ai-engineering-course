@@ -17,6 +17,7 @@ When developing lessons, assignments, and assessments, optimize for:
 - Hands-on implementation
 - Industry-relevant workflows, especially secure enterprise .NET AI systems
 - Evaluation and safety thinking
+- LLM and retrieval evaluation, including regression tests for prompts, tools, and RAG answers
 - Production readiness
 - Portfolio-quality evidence of skill
 
@@ -33,6 +34,8 @@ Default stack:
 - ASP.NET Core Web API or minimal APIs
 - Worker Services for background jobs
 - `Microsoft.Extensions.AI` for modern .NET AI abstractions
+- `Microsoft.Extensions.AI.Evaluation` concepts for LLM, RAG, and agent quality checks
+- `Microsoft.Extensions.DataIngestion` and `Microsoft.Extensions.VectorData` concepts where useful for AI-ready data and retrieval
 - ML.NET for classic ML when appropriate
 - Semantic Kernel or direct OpenAI-compatible SDK patterns for LLM workflows when appropriate
 - Qdrant locally and Azure AI Search as the enterprise comparison for vector/hybrid search
@@ -40,6 +43,7 @@ Default stack:
 - SQLite/PostgreSQL-style persistence depending on assignment size
 - OpenTelemetry concepts for traces, metrics, and logs
 - xUnit for tests
+- Optional Python literacy for reading industry examples, notebooks, and research-oriented tooling
 
 Python may appear as optional comparison material, but it is not the main implementation language unless a specific industry tool is much clearer in Python.
 

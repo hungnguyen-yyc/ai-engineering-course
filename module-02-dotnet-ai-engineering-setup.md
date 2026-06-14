@@ -336,6 +336,16 @@ Important concepts:
 | Middleware-style wrappers | Add logging, caching, telemetry, or safety behavior |
 | Test doubles | Replace real model calls with fake clients during tests |
 
+Related .NET AI libraries will appear later:
+
+| Library | Why It Matters Later |
+|---|---|
+| `Microsoft.Extensions.AI.Evaluation` | Helps measure LLM, RAG, and agent output quality instead of trusting demos by feel |
+| `Microsoft.Extensions.VectorData` | Gives .NET apps a cleaner boundary for vector storage and retrieval |
+| `Microsoft.Extensions.DataIngestion` | Helps structure content ingestion, chunking, enrichment, and reprocessing in larger AI apps |
+
+Do not try to master all of these in Module 2. The habit to learn now is simpler: AI clients, retrieval stores, evaluators, and data ingestion code should all sit behind testable boundaries.
+
 Module 2 assignment does not require a real paid AI call. In fact, we should start with a fake AI client so the app is testable and free to run.
 
 Example fake boundary:
