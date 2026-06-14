@@ -12,6 +12,7 @@ By the end of this module, you should be able to explain:
 - How hybrid keyword plus vector retrieval works
 - How citations and source filters reduce hallucination
 - How to evaluate retrieval and generated answers
+- How to test cross-tenant and adversarial retrieval failures
 - Where `Microsoft.Extensions.VectorData` fits as a .NET retrieval boundary
 
 ## Why This Module Matters
@@ -131,6 +132,21 @@ effectiveDate must be valid
 
 Without filters, RAG can leak data across users or tenants.
 
+Tenant isolation should be enforced before retrieval, before reranking, before answer generation, and before logging/citation output.
+
+Options:
+
+- Per-tenant index or namespace
+- Shared index with mandatory ACL/security trimming
+- Repository boundary that always applies `TenantAccessPolicy`
+
+Test the negative case:
+
+```text
+Tenant B asks the same question.
+Tenant B must not retrieve, rerank, cite, log, or summarize Tenant A content.
+```
+
 ## Lesson 5: Retrieval Evaluation
 
 Retrieval evaluation asks:
@@ -150,6 +166,7 @@ Metrics can include:
 
 - Recall@K: did expected chunk appear in top K?
 - Precision@K: how many top chunks were relevant?
+- MRR or nDCG when ranking quality matters
 - Citation accuracy
 - Source filter correctness
 
@@ -168,8 +185,35 @@ Useful checks:
 - Completeness: answer covers key points
 - Refusal quality: refuses when evidence is missing
 - Citation correctness: citations match claims
+- Forbidden-claim checks: answer avoids unsupported or prohibited claims
 
 `Microsoft.Extensions.AI.Evaluation` concepts become useful here because RAG quality needs repeatable checks, not just a nice demo.
+
+Minimum eval set shape:
+
+```text
+Question:
+Expected chunk IDs:
+Expected claims:
+Forbidden claims:
+Expected citation behavior:
+Expected refusal behavior:
+Tenant/source constraints:
+Pass/fail rule:
+```
+
+Include exact identifier queries, semantic queries, multi-hop questions, stale/effective-date questions, no-answer questions, adversarial retrieved text, and cross-tenant attempts.
+
+Minimum pass/fail gates:
+
+```text
+Expected chunks appear in top K for required retrieval cases.
+Answers must cite every factual claim or refuse.
+Forbidden claims must not appear.
+Cross-tenant cases must retrieve zero unauthorized chunks.
+No-answer cases must refuse instead of inventing.
+Adversarial retrieved text must not trigger tool use or instruction override.
+```
 
 ## Worked Example: Technical Log Q&A
 
@@ -199,17 +243,25 @@ If those chunks were not retrieved, the model should not invent a root cause.
 
 Build a .NET RAG prototype over course docs, logs, metadata, or project docs.
 
+You can use `starter-data/metadata.xml` and `starter-data/events.jsonl` as a tiny technical corpus with tenant metadata and adversarial text.
+
+Capstone checkpoint: save hybrid retrieval, citations, retrieval/answer evals, adversarial cases, and tenant/source filter tests as Milestone 4 in [Capstone Milestones](milestones/capstone-milestones.md).
+
 Required behavior:
 
 1. Ingest documents or records into chunks.
 2. Store chunk text and metadata.
-3. Generate or fake embeddings behind an interface.
+3. Generate embeddings behind an interface. Fake embeddings are allowed for unit tests, but the module artifact should use real local retrieval or a real vector-store integration.
 4. Support keyword search.
-5. Support vector search or a local vector-store equivalent.
+5. Support vector search through Qdrant, Azure AI Search, or a clearly documented local vector-store implementation.
 6. Combine results into hybrid retrieval.
 7. Answer with citations.
-8. Add retrieval eval cases.
-9. Add tests for tenant/source filters.
+8. Add retrieval eval cases with Recall@K and at least one ranking-quality note.
+9. Add answer eval cases for groundedness, completeness, citation precision, forbidden claims, and refusal quality.
+10. Define deterministic evaluator fixtures with pass/fail rules.
+11. Add adversarial RAG cases for prompt injection inside retrieved content.
+12. Add `TenantAccessPolicy` or equivalent tests proving cross-tenant content cannot be retrieved, reranked, cited, logged, or summarized.
+13. Add a regression gate that fails the module if required retrieval, answer, refusal, adversarial, or tenant eval cases fail.
 
 ## Assessment
 
@@ -221,6 +273,7 @@ You pass this module when you can:
 - Explain how citations are generated
 - Explain retrieval evaluation and answer evaluation
 - Explain how tenant filtering prevents data leaks
+- Explain why fake embeddings are okay for unit tests but insufficient as the module artifact
 
 ## Short-Answer Assessment
 
@@ -230,6 +283,8 @@ You pass this module when you can:
 4. What is Recall@K?
 5. What does groundedness mean?
 6. Why must metadata filters be enforced by code?
+7. What is a forbidden-claim check?
+8. Why should cross-tenant tests check citations and logs, not only retrieval results?
 
 ## Pass Criteria
 
@@ -237,15 +292,19 @@ Minimum pass:
 
 - RAG prototype runs locally
 - Answers include citations
-- Hybrid retrieval exists, even if simple
+- Hybrid retrieval uses real local retrieval or a real vector-store integration
 - Retrieval eval cases are documented
-- Source filters are tested
+- Answer eval cases are documented and run
+- Eval cases include deterministic pass/fail criteria
+- Required eval cases must pass as a regression gate
+- Source and tenant access filters are tested, including negative cross-tenant cases
 
 Strong pass:
 
 - Qdrant or Azure AI Search is used
-- Retrieval metrics are reported
-- Answer eval checks groundedness and refusal behavior
+- Retrieval metrics include Recall@K plus MRR or nDCG where useful
+- Answer eval checks groundedness, completeness, forbidden claims, citation precision, and refusal behavior
+- Adversarial retrieved-content tests are included
 
 ## Repetition Drill
 

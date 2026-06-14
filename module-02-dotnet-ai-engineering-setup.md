@@ -424,10 +424,10 @@ dotnet run --project src/AiCourse.Console
 
 ## Assignment: Build the Module 2 .NET Skeleton
 
-Create a new lab folder for this course, preferably outside the stock automation repo:
+Create a new lab folder for this course. A relative path inside a course workspace is easiest to keep portable:
 
 ```text
-C:\Users\hngde\Documents\Codex\ai-engineering\labs\module-02
+labs/module-02
 ```
 
 Build this solution:
@@ -479,8 +479,8 @@ The tests should verify:
 ### Suggested Commands
 
 ```powershell
-mkdir C:\Users\hngde\Documents\Codex\ai-engineering\labs\module-02
-cd C:\Users\hngde\Documents\Codex\ai-engineering\labs\module-02
+mkdir labs\module-02
+cd labs\module-02
 
 dotnet new sln -n AiCourse
 mkdir src

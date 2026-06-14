@@ -9,7 +9,9 @@ By the end of this module, you should be able to explain:
 - Batch vs streaming thinking
 - Idempotent ingestion
 - Durable storage for raw, parsed, and processed records
+- Run IDs, checkpoints, retries, and poison-record handling
 - Schema evolution and validation
+- Retention, redaction, and access-control notes for raw data
 - How AI-ready ingestion prepares data for ML, RAG, and monitoring
 - Where `Microsoft.Extensions.DataIngestion` could fit in a larger .NET AI app
 
@@ -83,6 +85,14 @@ Useful pipeline storage often separates:
 
 You do not need a huge architecture. Even a small SQLite database can teach the pattern.
 
+Raw input storage needs governance. If raw data may contain PII, secrets, or private customer content, document:
+
+- Who can access it
+- How long it is retained
+- How deletion works
+- What fields must be redacted from logs
+- Whether it is allowed for model training, prompts, or RAG indexing
+
 ## Lesson 4: Schema Evolution
 
 Data shapes change.
@@ -116,6 +126,31 @@ AI-ready ingestion often needs:
 
 `Microsoft.Extensions.DataIngestion` is a .NET ecosystem concept for structuring ingestion, chunking, and enrichment in larger AI apps. In this course, you can hand-build the first version so the mental model is clear.
 
+## Lesson 6: Worker Reliability
+
+A production-shaped Worker Service should be cancellation-aware and recoverable.
+
+Important pieces:
+
+| Piece | Why It Matters |
+|---|---|
+| `BackgroundService` | Standard .NET worker pattern |
+| Run ID | Groups logs, records, and errors for one run |
+| Checkpoint | Records progress so reruns know where to resume |
+| Unique constraint/upsert | Prevents duplicate records |
+| Retry policy | Handles temporary failures |
+| Poison-record quarantine | Keeps one bad record from stopping the whole job forever |
+| Graceful shutdown | Stops cleanly when cancellation is requested |
+
+Example:
+
+```text
+Run starts with runId=ingest-2026-06-14-001.
+File A rows 1-500 are processed.
+App stops at row 501.
+Next run resumes or safely skips already-ingested rows using checkpoints and unique keys.
+```
+
 ## Worked Example: Ingesting Log Files
 
 Source:
@@ -148,7 +183,11 @@ That summary is production thinking in miniature.
 
 ## Assignment: Build an Ingestion Worker
 
-Build a .NET Worker Service or command-driven ingestion app.
+Build a .NET Worker Service. A command-driven runner is acceptable only as a local helper around the same ingestion service.
+
+Use the files in `starter-data/` as the default raw input folder for the first implementation.
+
+Capstone checkpoint: save the worker, run IDs, checkpoint design, idempotency tests, failed-record quarantine, and retention/redaction note as Milestone 2 in [Capstone Milestones](milestones/capstone-milestones.md).
 
 Required behavior:
 
@@ -157,8 +196,16 @@ Required behavior:
 3. Store valid records durably.
 4. Store parse or validation errors.
 5. Use stable IDs to avoid duplicates.
-6. Log a structured run summary.
-7. Add tests for duplicate handling and validation failures.
+6. Assign a run ID to each ingestion run.
+7. Store checkpoint/progress information.
+8. Use unique constraints or upsert behavior to enforce idempotency.
+9. Quarantine poison records that fail repeatedly.
+10. Implement bounded retry with backoff for transient failures.
+11. Move records that exceed retry limits to a dead-letter or quarantine store.
+12. Respect `CancellationToken` in the worker loop.
+13. Log a structured run summary.
+14. Write a retention/redaction note for raw and parsed data.
+15. Add tests for duplicate handling, validation failures, retry/backoff behavior, dead-letter behavior, and interrupted reruns.
 
 Optional stretch:
 
@@ -173,7 +220,11 @@ You pass this module when you can:
 - Explain how reruns avoid duplicates
 - Explain where bad records go
 - Explain what happens if a run fails halfway
+- Explain how checkpoints and run IDs work
+- Explain how poison records are quarantined
+- Explain bounded retry, backoff, and dead-letter behavior
 - Explain how the schema can evolve safely
+- Explain raw data retention and redaction rules
 - Explain what extra fields RAG ingestion will need later
 
 ## Short-Answer Assessment
@@ -183,19 +234,28 @@ You pass this module when you can:
 3. What is the difference between raw and parsed storage?
 4. Why do stable IDs matter?
 5. What metadata would a future RAG system need?
+6. What is a poison record?
+7. Why should worker loops respect `CancellationToken`?
+8. Why should retries be bounded?
 
 ## Pass Criteria
 
 Minimum pass:
 
-- Worker or command app runs locally
+- Worker Service runs locally, with a command-driven helper optional
 - Valid records and error records are stored
 - Duplicate records are not inserted twice
+- Run IDs and checkpoints are recorded
+- Interrupted reruns are handled safely
+- Poison records or repeated failures are quarantined
+- Bounded retry/backoff and dead-letter behavior are implemented and tested
 - Run summary is logged
+- Raw data retention/redaction note exists
 
 Strong pass:
 
 - Tests prove idempotency
+- Tests prove partial-run recovery
 - Schema changes are documented
 - Reprocessing behavior is explicit
 

@@ -8,9 +8,11 @@ By the end of this module, you should be able to explain:
 
 - Why structured outputs are safer than free-form text
 - How schemas, retries, and validation work together
+- Why schema versioning, refusal objects, and bad-output fixtures matter
 - What tool calling means
 - Why tool allowlists and argument validation are required
 - How authorization gates and audit logs reduce risk
+- Why tool results are also untrusted input
 - Why prompt instructions are not security controls by themselves
 
 ## Why This Module Matters
@@ -65,6 +67,26 @@ Valid JSON is not the same as safe JSON.
 
 You still need schema validation and product rules.
 
+Use versioned schemas or DTOs:
+
+```json
+{
+  "schemaVersion": "ticket-risk-v1",
+  "riskLevel": "medium",
+  "recommendedAction": "human_review"
+}
+```
+
+Also define refusal or cannot-answer objects so failure has a valid shape:
+
+```json
+{
+  "schemaVersion": "ticket-risk-v1",
+  "status": "refused",
+  "reason": "Insufficient evidence"
+}
+```
+
 ## Lesson 2: Validation and Retries
 
 Validation checks:
@@ -74,6 +96,8 @@ Validation checks:
 - Numeric ranges are valid
 - Evidence is not empty when required
 - Unsupported actions are rejected
+- Nullability is intentional
+- Schema version is supported
 
 Retry pattern:
 
@@ -130,7 +154,39 @@ tenantId must match authenticated user
 
 Do not pass model-generated arguments directly to databases, shells, email systems, or trading systems.
 
-## Lesson 5: Authorization and Audit Logs
+Tool results should also be treated as untrusted. A search result, ticket body, web page, or retrieved document can contain malicious instructions or invalid data.
+
+## Lesson 5: Tool Policy Table
+
+Every tool should have a policy row.
+
+| Field | Example |
+|---|---|
+| Tool | `SearchTickets` |
+| Side effect | read-only |
+| Credential scope | current user or service read-only |
+| Tenant scope | current tenant only |
+| Max rate | 20 calls per workflow |
+| Approval need | none for read-only |
+| Idempotency key | required for write tools |
+| Forbidden arguments | cross-tenant IDs, shell commands |
+| Audit fields | user, tenant, model, arguments, result summary, policy decision |
+
+Complete mediation means every tool call is checked every time. Do not validate only once at the beginning of a workflow.
+
+Confused-deputy risk:
+
+```text
+The model or user tricks a more privileged tool into using access the user should not have.
+```
+
+Mitigation:
+
+```text
+Use user-scoped credentials, tenant checks, downstream authorization, and read-only scopes by default.
+```
+
+## Lesson 6: Authorization and Audit Logs
 
 Even if a tool is allowed, the current user or workflow may not be authorized to use it.
 
@@ -187,10 +243,14 @@ Required behavior:
 1. Define at least three tools.
 2. Make at least one tool read-only.
 3. Make at least one tool blocked or approval-gated.
-4. Validate all tool arguments.
-5. Log every proposed tool call.
-6. Add prompt-injection tests that attempt unauthorized actions.
-7. Return a typed final result with warnings.
+4. Define a versioned output schema and refusal shape.
+5. Validate all tool arguments and tool results.
+6. Create a tool policy table.
+7. Enforce user/tenant scope at the tool boundary.
+8. Use idempotency keys for side-effecting tools.
+9. Log every proposed tool call with schema version, model version, validation errors, and policy decision.
+10. Add prompt-injection and confused-deputy tests that attempt unauthorized actions.
+11. Return a typed final result with warnings.
 
 ## Assessment
 
@@ -198,8 +258,10 @@ You pass this module when you can:
 
 - Explain structured output vs free-form text
 - Explain why valid JSON still needs validation
+- Explain schema versioning and refusal objects
 - Explain tool allowlists
 - Explain argument validation
+- Explain tool-result validation
 - Explain authorization gates and audit logs
 
 ## Short-Answer Assessment
@@ -210,6 +272,8 @@ You pass this module when you can:
 4. Why should early tools be read-only?
 5. What should happen when the model requests an unauthorized tool?
 6. What belongs in a tool-call audit log?
+7. What is a confused-deputy attack?
+8. Why should tool results be treated as untrusted?
 
 ## Pass Criteria
 
@@ -218,11 +282,15 @@ Minimum pass:
 - Tool workflow runs locally
 - Unauthorized tool attempts are blocked
 - Argument validation exists
+- Versioned schema and refusal object exist
+- Tool policy table exists
+- Tool results are validated or summarized through a safe boundary
 - Audit log records allowed and blocked calls
 
 Strong pass:
 
 - Tests include prompt injection and bad arguments
+- Tests include confused-deputy and bad tool-result cases
 - Approval-gated tool path is implemented
 - Final result includes warnings and evidence
 

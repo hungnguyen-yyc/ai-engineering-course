@@ -10,6 +10,7 @@ By the end of this module, you should be able to explain:
 - How event aggregations become model inputs
 - Why missing values and malformed records need explicit handling
 - How feature scaling and encoding fit into ML pipelines
+- Why preprocessing state must be fit only on training data
 - How to test that features do not use future information
 
 ## Why This Module Matters
@@ -126,7 +127,42 @@ WordCount
 
 Later, text may become embeddings for LLM/RAG workflows. Do not jump to embeddings before you understand the simpler signals.
 
-## Lesson 5: Feature Documentation
+## Lesson 5: Train-Only Preprocessing State
+
+Some feature transformations learn state from data.
+
+Examples:
+
+- Mean value for imputation
+- Standard deviation for scaling
+- Category vocabulary
+- Text vocabulary
+- Target encoding tables
+- Outlier thresholds
+
+Fit this state on training data only.
+
+```text
+Training data: fit imputer, scaler, encoder, vocabulary
+Validation/test data: transform using already-fit state
+Serving data: transform using saved state
+```
+
+Leaky:
+
+```text
+Compute normalization statistics using the full dataset before splitting.
+```
+
+Safe:
+
+```text
+Split first, fit preprocessing on training data, then apply to validation/test.
+```
+
+This also prevents online/offline skew, where training features are computed one way and production features another way.
+
+## Lesson 6: Feature Documentation
 
 Every feature should have a small note.
 
@@ -135,6 +171,7 @@ Feature: FailedLoginCount10m
 Definition: Count auth failure events for same user in previous 10 minutes.
 Available at prediction time: yes
 Missing behavior: default 0
+Preprocessing state: none
 Leakage risk: window must not include future events
 ```
 
@@ -177,14 +214,18 @@ The unsafe field happens after prediction time.
 
 Build a C# feature pipeline over logs, tickets, metadata, or scanner snapshots.
 
+Use `starter-data/tickets.csv`, `starter-data/events.jsonl`, or `starter-data/scanner-snapshots.csv` unless you deliberately choose another domain.
+
 Required behavior:
 
 1. Convert parsed records into feature rows.
 2. Include at least one numeric, boolean, categorical, and time-window feature.
 3. Handle missing or malformed values explicitly.
-4. Write feature documentation.
-5. Add tests proving no future data is used.
-6. Add tests for missing values and malformed records.
+4. If you use imputation, scaling, encoding, vocabularies, or target encodings, fit them on training data only.
+5. Write feature documentation, including preprocessing state.
+6. Add tests proving no future data is used.
+7. Add tests for missing values and malformed records.
+8. Add at least one test or explanation proving preprocessing state is not fit on validation/test data.
 
 ## Assessment
 
@@ -193,6 +234,7 @@ You pass this module when you can:
 - Explain each feature in your pipeline
 - Identify whether each feature is safe, risky, leaky, or not useful yet
 - Explain how missing values are handled
+- Explain which preprocessing state is saved and where it was fit
 - Prove with a test that future records are not used
 
 ## Short-Answer Assessment
@@ -202,6 +244,7 @@ You pass this module when you can:
 3. Why might a `WasMissing` flag be useful?
 4. What is the difference between categorical and numeric features?
 5. Why should feature definitions be documented?
+6. Why is fitting a scaler on the full dataset a leakage risk?
 
 ## Pass Criteria
 
@@ -211,11 +254,13 @@ Minimum pass:
 - At least four feature types are used
 - Feature docs exist
 - Tests cover future leakage and missing values
+- Preprocessing state is fit on training data only or explicitly marked as not applicable
 
 Strong pass:
 
 - Feature builder is deterministic
 - Tests use clear event-time examples
+- You test online/offline feature skew for at least one feature
 - You can explain how the features would behave in production
 
 ## Repetition Drill

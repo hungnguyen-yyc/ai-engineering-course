@@ -8,9 +8,10 @@ By the end of this module, you should be able to explain:
 
 - What binary classification means
 - Why a baseline matters
-- How train/test splits work
+- How train/validation/test splits work
 - How to read a confusion matrix
 - Why accuracy alone can be misleading
+- What overfitting, underfitting, class imbalance, and model selection mean
 - How false positives and false negatives create product risk
 
 ## Why This Module Matters
@@ -68,21 +69,79 @@ Predict anomalous when level is error.
 
 If your trained model cannot beat a simple baseline, you have learned something important. Either the features are weak, the label is noisy, the model choice is poor, or the evaluation setup is wrong.
 
-## Lesson 3: Train/Test Split
+## Lesson 3: Model Families and Failure Modes
 
-Training data teaches the model. Test data checks whether the learned pattern generalizes.
+You do not need to master every algorithm now, but you should know the basic families.
+
+| Family | Plain Meaning | Common Use |
+|---|---|---|
+| Logistic regression | Learns a weighted boundary for classification | Strong baseline for tabular data |
+| Linear regression | Learns a weighted numeric prediction | Numeric prediction baseline |
+| Decision trees | Splits data by feature rules | Explainable baseline, can overfit |
+| Random forests | Many trees averaged together | Robust tabular baseline |
+| Gradient-boosted trees | Trees built sequentially to fix errors | Strong tabular performance |
+
+Loss function:
+
+```text
+The training objective the algorithm tries to minimize.
+```
+
+Overfitting:
+
+```text
+The model memorizes training patterns that do not generalize.
+```
+
+Underfitting:
+
+```text
+The model is too simple or poorly trained to capture useful patterns.
+```
+
+Regularization:
+
+```text
+A constraint that discourages overly complex models.
+```
+
+Class imbalance:
+
+```text
+One class is much more common than the other.
+```
+
+Example:
+
+```text
+If only 2% of tickets are urgent, a model can be 98% accurate by predicting "not urgent" for everything.
+```
+
+That is why accuracy alone can be a trap.
+
+## Lesson 4: Train, Validation, and Test Split
+
+Training data teaches the model. Validation data helps choose thresholds, hyperparameters, and model versions. Test data is the locked final check.
 
 ```text
 All examples
 -> training set: model learns
--> test set: model is evaluated on examples it did not train on
+-> validation set: choose threshold/model settings
+-> test set: final honest report
 ```
 
 For ordinary non-time-based data, a random split can be acceptable. For time-dependent data, use Module 9's time-based validation instead.
 
 Do not tune your model repeatedly on the same test set and then pretend it is still an honest final exam.
 
-## Lesson 4: Confusion Matrix
+Minimum discipline:
+
+```text
+Use validation data for choices.
+Use test data once for final reporting.
+```
+
+## Lesson 5: Confusion Matrix
 
 For binary classification, predictions fall into four groups:
 
@@ -113,7 +172,7 @@ Accuracy:
 
 But the 5 false negatives might be painful if missed urgent tickets break customer trust.
 
-## Lesson 5: Precision and Recall
+## Lesson 6: Precision, Recall, AUROC, and PR-AUC
 
 Precision asks:
 
@@ -138,6 +197,12 @@ Trading example:
 - High recall may matter more for research so you do not miss many possible setups
 
 There is no universal best metric. The product risk chooses the metric.
+
+AUROC is a threshold-independent ranking metric. It can be useful, but it can look optimistic when the positive class is rare.
+
+PR-AUC focuses on precision and recall across thresholds. It is often more informative for imbalanced problems such as fraud, incident detection, or rare urgent tickets.
+
+For this first classifier, report precision and recall clearly. Add AUROC or PR-AUC when your ML.NET trainer and dataset make that practical.
 
 ## Worked Example: Urgent Ticket Classifier
 
@@ -187,19 +252,24 @@ Build a .NET classifier using ML.NET.
 
 Recommended datasets:
 
-- Support ticket urgent vs not urgent
-- Log anomalous vs normal
-- Trading setup Target1 hit before StopLoss
+- `starter-data/tickets.csv` for support ticket urgent vs not urgent
+- `starter-data/events.jsonl` for log anomalous vs normal
+- `starter-data/scanner-snapshots.csv` for Target1 hit before StopLoss
 
 Required behavior:
 
 1. Load a clean dataset.
 2. Create a simple baseline.
 3. Train an ML.NET binary classifier.
-4. Evaluate on held-out data.
-5. Print confusion matrix values.
-6. Print accuracy, precision, recall, and F1.
-7. Write a short markdown report explaining false positives and false negatives.
+4. Split into train, validation, and locked test sets, or explain why a tiny fixture uses a simplified split.
+5. Use stratified splitting or explicitly report why the split preserves enough positive/negative examples for the exercise.
+6. Choose threshold or model settings using validation data.
+7. Evaluate final results on locked test data.
+8. Print confusion matrix values.
+9. Print accuracy, precision, recall, F1, class balance, and minority-class support counts.
+10. Compare training vs validation metrics to identify overfitting or underfitting.
+11. Add AUROC or PR-AUC if available; if not, explain why precision/recall is the primary metric.
+12. Write a short markdown report explaining false positives, false negatives, overfitting risk, and class imbalance.
 
 ## Assessment
 
@@ -209,6 +279,8 @@ You pass this module when you can:
 - Explain what baseline you used
 - Read a confusion matrix without guessing
 - Explain why accuracy is not enough
+- Explain which split was used for training, validation, and final test
+- Explain one model family you used or considered
 - Explain which error is more costly for your product scenario
 
 ## Short-Answer Assessment
@@ -219,6 +291,8 @@ You pass this module when you can:
 4. What is a false negative in your chosen dataset?
 5. When might recall matter more than precision?
 6. Why should an AI score not directly become an irreversible action?
+7. What is the difference between validation data and test data?
+8. What is class imbalance?
 
 ## Pass Criteria
 
@@ -227,12 +301,19 @@ Minimum pass:
 - Classifier runs locally
 - Baseline and trained model are both evaluated
 - Confusion matrix is printed
+- Train/validation/test discipline is used or the simplified-fixture exception is explained
+- Split preserves enough positive/negative examples or explains the fixture limitation
+- Minority-class support counts are reported
+- Training vs validation metrics are compared for overfitting/underfitting
 - Report explains at least one false positive and one false negative
+- Report explains class balance and overfitting risk
 
 Strong pass:
 
 - You compare multiple thresholds
 - You explain the product consequence of each threshold
+- You compare at least two model families or trainer settings
+- You include AUROC or PR-AUC when available
 - You include tests for metric calculations
 
 ## Repetition Drill

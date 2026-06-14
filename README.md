@@ -59,6 +59,14 @@ Each module follows the same loop:
 4. Repeat the same idea in a slightly different shape.
 5. Assess understanding with questions, code review, and a mini project.
 
+Before starting, use [Module 00: Prerequisite Diagnostic](module-00-prerequisite-diagnostic.md) to identify .NET, data, testing, statistics, vector, and security basics that may need review.
+
+Use [Course Assessment Rubric](rubrics/assessment-rubric.md) to keep module scoring consistent. For data-heavy modules, use the synthetic fixtures in [Starter Data](starter-data/README.md) unless a module asks for a different domain.
+
+Use [Modules 03-20 Short-Answer Key](answer-keys/modules-03-20-short-answer-key.md) as a reviewer aid after attempting the assessments.
+
+Production readiness is a course-long thread, not only a Module 18 topic. Implementation modules should include safe configuration, logging, tests, failure behavior, and enough operational evidence to review.
+
 ## Project Labs and Examples
 
 The foundation is AI engineering skill. Projects are learning labs.
@@ -84,7 +92,7 @@ Existing ML code can be referenced, but it is not the curriculum's starting poin
 
 ## Course Roadmap
 
-The course has 20 modules from basic to advanced.
+The course has 20 modules from basic to advanced, plus optional Module 00 as a prerequisite diagnostic.
 
 See [Course Map](course-map.md) for the full module list, time estimates, assignments, and assessments.
 
@@ -95,10 +103,13 @@ See [Course Map](course-map.md) for the full module list, time estimates, assign
 | LLM and AI Apps | 13-17 | Build explainable AI, secure LLM workflows, enterprise RAG, and agents |
 | Production and Portfolio | 18-20 | Build Aspire-orchestrated, monitored, safer, portfolio-quality AI systems |
 
+Capstone work should accumulate over time. Use [Capstone Milestones](milestones/capstone-milestones.md) to turn Modules 3, 8, 11, 16/17, and 18/19 into portfolio checkpoints before Module 20.
+
 ## Module List
 
 | Module | Status | Primary Doc |
 |---|---|---|
+| 0. Prerequisite Diagnostic | Optional review | [Module 0](module-00-prerequisite-diagnostic.md) |
 | 1. AI Engineering Orientation | Not started | [Module 1](module-01-orientation.md) |
 | 2. .NET AI Engineering Setup | Not started | [Module 2](module-02-dotnet-ai-engineering-setup.md) |
 | 3. Enterprise Data, Features, and Labels | Not started | [Module 3](module-03-data-datasets-features-labels.md) |

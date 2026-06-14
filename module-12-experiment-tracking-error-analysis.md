@@ -11,6 +11,7 @@ By the end of this module, you should be able to explain:
 - How slice metrics reveal hidden failures
 - How error analysis guides the next change
 - How regression checks protect model quality over time
+- Why final test data should be locked after model/threshold choices
 
 ## Why This Module Matters
 
@@ -52,9 +53,14 @@ RunId
 StartedAtUtc
 DatasetVersion
 FeatureSetVersion
+SchemaVersionOrHash
+PreprocessingPipelineVersion
+SplitVersion
 ModelVersion
 Trainer
 Parameters
+RandomSeed
+CodeVersionOrCommit
 Metrics
 Notes
 ```
@@ -82,6 +88,16 @@ Run C: dataset-v2, features-v2, precision 0.69
 ```
 
 Run C may look worse because the dataset became harder or cleaner. The version notes explain the story.
+
+Track which split each metric came from:
+
+```text
+Training: used to fit the model
+Validation: used to choose features, threshold, and settings
+Locked test: used once for final reporting
+```
+
+If you use the locked test set repeatedly to make decisions, it stops being an honest final check.
 
 ## Lesson 3: Slice Metrics
 
@@ -161,6 +177,8 @@ Run 13 has higher precision but lower recall. Whether that is better depends on 
 
 Build a SQLite-backed experiment tracker.
 
+Use Module 4/5 outputs derived from `starter-data/tickets.csv` or `starter-data/scanner-snapshots.csv` as the first experiment runs.
+
 Required behavior:
 
 1. Store experiment run metadata.
@@ -168,7 +186,9 @@ Required behavior:
 3. Store slice metrics.
 4. Store notes and ship/no-ship decision.
 5. Generate a markdown comparison report.
-6. Include at least five reviewed errors with notes.
+6. Mark each metric as training, validation, or locked-test.
+7. Store schema version/hash, preprocessing pipeline version, split version, random seed, and code version/commit.
+8. Include at least five reviewed errors with notes.
 
 ## Assessment
 
@@ -176,6 +196,7 @@ You pass this module when you can:
 
 - Explain what changed between two runs
 - Explain whether the new run is better for the product
+- Explain which data was used for model selection and which was locked test
 - Explain at least one slice failure
 - Explain one error-analysis insight
 - Explain what regression check would block deployment
@@ -187,6 +208,7 @@ You pass this module when you can:
 3. What is a slice metric?
 4. Why should you inspect individual errors?
 5. Why can a model with higher precision still be worse for a product?
+6. Why should locked-test metrics not be used repeatedly for model selection?
 
 ## Pass Criteria
 
@@ -194,6 +216,8 @@ Minimum pass:
 
 - Experiment runs are stored
 - Overall and slice metrics are recorded
+- Metric split names are recorded
+- Schema version/hash, preprocessing pipeline version, split version, random seed, and code version/commit are recorded
 - Markdown report compares at least two runs
 - Error notes are included
 

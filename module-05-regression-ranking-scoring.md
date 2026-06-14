@@ -54,6 +54,17 @@ Examples:
 
 The exact number may be imperfect, but it can still be useful if it orders candidates well.
 
+Common regression model families:
+
+| Family | Plain Meaning |
+|---|---|
+| Linear regression | Weighted numeric baseline |
+| Regression tree | Rule-like splits that predict numeric values |
+| Random forest regression | Many trees averaged together |
+| Gradient-boosted regression | Sequential trees that improve residual errors |
+
+Always compare against a baseline. A baseline might predict the mean value, the median value, or a simple rule-based score.
+
 ## Lesson 2: MAE and RMSE
 
 MAE means mean absolute error.
@@ -186,22 +197,31 @@ This is safer than using the score as an automatic trading decision.
 
 Build a .NET service that predicts a numeric score and ranks items.
 
+You can use `starter-data/tickets.csv` for `resolution_hours` regression or `starter-data/scanner-snapshots.csv` for `expected_return_pct` regression.
+
 Required behavior:
 
-1. Load a small dataset with numeric labels or hand-built scores.
-2. Train a regression model or implement a transparent scoring baseline.
-3. Return typed score results.
-4. Rank candidates by score.
-5. Report MAE and RMSE if using regression.
-6. Add tests proving sorting order and warning behavior.
-7. Write a short report explaining whether exact prediction or ranking is the real product need.
+1. Load a small dataset with numeric labels.
+2. Implement a transparent baseline scorer.
+3. Train an ML.NET regression model.
+4. Split into train, validation, and locked test sets, or explain why a tiny fixture uses a simplified held-out split.
+5. Choose model settings using validation data, not locked test data.
+6. Compare baseline vs model using MAE and RMSE on held-out data.
+7. Report final locked-test MAE/RMSE separately.
+8. Return typed score results.
+9. Rank candidates by score.
+10. Add tests proving sorting order and warning behavior.
+11. Write a short report explaining whether exact prediction or ranking is the real product need.
 
 ## Assessment
 
 You pass this module when you can:
 
 - Explain regression in plain language
+- Explain your baseline
 - Explain MAE vs RMSE
+- Explain whether the model beats the baseline
+- Explain which held-out data was used for evaluation
 - Explain why ranking can be enough
 - Explain how your service handles warnings
 - Explain why score text should avoid certainty
@@ -220,12 +240,14 @@ Minimum pass:
 
 - Scoring service runs locally
 - Candidates are sorted by score
+- Baseline scorer and ML.NET regression model are both evaluated
+- MAE and RMSE are reported on held-out data, with locked-test metrics separated from validation metrics
 - Tests verify ranking behavior
-- Report explains MAE/RMSE or explains the transparent scoring baseline
+- Report explains whether the model beats the baseline and whether ranking is the real product need
 
 Strong pass:
 
-- You compare a baseline scorer against an ML.NET model
+- You compare multiple regression trainers or feature sets
 - You include warnings and version metadata
 - You explain how the score would be used safely in a product
 

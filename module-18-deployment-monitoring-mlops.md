@@ -12,6 +12,7 @@ By the end of this module, you should be able to explain:
 - What to monitor for models, LLMs, RAG, and agents
 - How CI/CD, containers, secrets, auth, tenant isolation, and rollback affect production readiness
 - How to think about cost dashboards and budgets
+- How incident response and deactivation plans fit AI operations
 
 ## Why This Module Matters
 
@@ -78,6 +79,16 @@ Telemetry includes:
 - Metrics: counts and measurements over time
 - Traces: path of a request across services
 
+Minimum OpenTelemetry-style fields:
+
+- Service name
+- Service version
+- Environment
+- Trace ID
+- Request ID
+- Model or prompt version
+- Tenant/user-safe identifier when applicable
+
 AI-specific telemetry examples:
 
 ```text
@@ -89,6 +100,19 @@ Tool calls attempted
 Guardrails triggered
 Fallbacks used
 ```
+
+Instrument spans across important boundaries:
+
+```text
+API request
+-> validation
+-> retrieval
+-> model/LLM call
+-> tool call
+-> response validation
+```
+
+Use meters for latency, errors, token estimates, cost estimates, retrieval counts, and blocked actions.
 
 Do not log sensitive raw prompts, documents, or secrets.
 
@@ -128,11 +152,16 @@ Useful gates:
 
 - Build passes
 - Unit tests pass
+- Integration tests pass
+- Format/analyzer checks pass
+- Package vulnerability audit passes
+- Secret scan passes
 - Model smoke test passes
 - Prompt/RAG eval sample passes
 - Security checks pass
 - No secrets in source
 - Container starts locally
+- Artifact is published or uploaded
 
 Promotion path:
 
@@ -144,6 +173,8 @@ local
 ```
 
 Each environment should have explicit configuration and secret handling.
+
+The assignment should produce a minimal CI/CD artifact such as GitHub Actions or Azure DevOps YAML, even if it only runs locally in the learning repo.
 
 ## Lesson 5: Auth, Secrets, and Tenant Isolation
 
@@ -175,6 +206,14 @@ API keys, connection strings, signing keys.
 
 Secrets should come from secure configuration, not committed files.
 
+Use:
+
+- Environment variables or `dotnet user-secrets` locally
+- Managed secret stores in production
+- Startup validation for required options
+- Rotation/expiry notes for API keys
+- Tests or checks proving unsafe defaults fail
+
 ## Lesson 6: Cost and Rollback
 
 AI cost can grow quickly.
@@ -199,6 +238,38 @@ Turn off risky tool.
 ```
 
 Every production AI feature should have a safe way to retreat.
+
+## Lesson 7: AI Incident Runbook
+
+Monitoring is incomplete without response.
+
+An AI incident runbook should include:
+
+- Preparation
+- Detection and analysis
+- Containment
+- Eradication and recovery
+- Post-incident improvement
+- CSF 2.0 mapping: Govern, Identify, Protect, Detect, Respond, Recover
+- Alert trigger
+- Severity
+- Owner
+- Containment action
+- Feature flag or disable switch
+- Key revocation path
+- Vector-index quarantine path
+- Privacy review trigger
+- User notification criteria
+- Rollback or deactivation steps
+- Postmortem questions
+
+Examples:
+
+```text
+RAG cites another tenant's document -> disable RAG endpoint, quarantine index, rotate affected keys if needed, review logs, notify owner.
+Agent attempts forbidden tool repeatedly -> disable tool, inspect prompt/tool traces, add regression test.
+Cost spike from retry storm -> trip circuit breaker, lower max retries, review provider status.
+```
 
 ## Worked Example: Monitored RAG App
 
@@ -235,6 +306,8 @@ This is how a demo becomes an operable system.
 
 Use .NET Aspire to orchestrate a small AI system.
 
+Capstone checkpoint: save telemetry evidence, CI/CD workflow, secrets validation, budget controls, incident runbook, and rollback/deactivation notes as Milestone 5 in [Capstone Milestones](milestones/capstone-milestones.md).
+
 Required behavior:
 
 1. Include an API service.
@@ -242,9 +315,21 @@ Required behavior:
 3. Include a durable store.
 4. Include a vector store or vector-store placeholder if RAG is not implemented.
 5. Add structured logging.
-6. Add telemetry fields for model version, latency, errors, and cost estimate.
-7. Add a monitoring report covering prediction quality, retrieval quality, errors, latency, drift, and cost.
-8. Document rollback behavior.
+6. Add telemetry fields for service name/version/environment, trace ID, request ID, model version, latency, errors, and cost estimate.
+7. Add spans or trace notes across API, worker, retrieval, LLM/model, and tool boundaries where applicable.
+8. Add meters for latency, errors, cost estimates, retrieval counts, and blocked actions.
+9. Verify actual telemetry in Aspire dashboard or an OTLP-compatible local collector. A screenshot or copied trace/log/metric evidence is acceptable.
+10. Add a minimal executable CI/CD workflow or pipeline spec with restore, build, test, package audit, secret scan, eval gate, and publish/smoke-test steps.
+11. Add a monitoring report covering prediction quality, retrieval quality, errors, latency, drift, and cost.
+12. Bind configuration from environment variables or `dotnet user-secrets` locally.
+13. Add fail-fast `IOptions<T>` validation for required settings.
+14. Add a test proving missing required secrets or unsafe defaults fail startup.
+15. Add log/trace/audit redaction tests proving raw prompts, retrieved documents, PII, and secrets are not emitted.
+16. Add enforceable budget behavior: deny, degrade, or circuit-break when token, retrieval, retry, step, or quota limits are exceeded.
+17. Add tests for budget deny/degrade/circuit-break behavior.
+18. Document secrets handling and rotation/expiry notes.
+19. Document rollback and deactivation behavior.
+20. Write an AI incident runbook with preparation, detection/analysis, containment, eradication/recovery, post-incident improvement, and CSF 2.0 mapping.
 
 ## Assessment
 
@@ -256,6 +341,7 @@ You pass this module when you can:
 - Explain how secrets are handled
 - Explain tenant isolation risk
 - Explain rollback options
+- Explain incident response and deactivation options
 
 ## Short-Answer Assessment
 
@@ -265,21 +351,32 @@ You pass this module when you can:
 4. Why are tenant filters security controls?
 5. What should a rollback plan include?
 6. Why can agent step count become a cost problem?
+7. What should an AI incident runbook include?
+8. Why should missing secrets fail startup?
+9. What should a log-redaction test prove?
 
 ## Pass Criteria
 
 Minimum pass:
 
-- Aspire app starts locally or composition is documented if dependencies are unavailable
+- Aspire app starts locally with AppHost/service defaults, or an explicit dependency waiver explains why a local substitute is used
 - API and worker boundaries are clear
-- Telemetry fields are logged
+- Telemetry fields include service identity, trace/request IDs, model version, latency, error, and cost estimate
+- Actual trace/log/metric evidence is captured from Aspire dashboard or an OTLP-compatible local collector
+- Executable CI/CD workflow or pipeline spec includes restore, build, test, audit, secret scan, eval gate, and smoke/publish step
 - Monitoring report exists
+- Configuration provider binding exists
+- Required options fail fast when missing or unsafe
+- Log/trace/audit redaction tests exist
+- Enforceable budget deny/degrade/circuit-break behavior exists and is tested
+- Secrets handling and rotation/expiry notes exist
 - Rollback plan exists
+- Incident runbook includes preparation, detection/analysis, containment, eradication/recovery, post-incident improvement, and CSF 2.0 mapping
 
 Strong pass:
 
 - Dashboard shows useful traces/logs
-- CI-style command list is documented
+- CI workflow runs in the chosen platform or locally through documented commands
 - Cost and tenant isolation are explicitly addressed
 
 ## Repetition Drill

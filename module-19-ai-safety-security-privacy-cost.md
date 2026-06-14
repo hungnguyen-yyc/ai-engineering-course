@@ -7,7 +7,7 @@ Design AI features for real-world constraints.
 By the end of this module, you should be able to explain:
 
 - Prompt injection and indirect prompt injection
-- Insecure output handling
+- Improper output handling
 - Excessive agency and tool abuse
 - Sensitive information disclosure
 - Multi-tenant retrieval risks
@@ -43,14 +43,20 @@ Safety is not a single moderation endpoint. It is a system design habit.
 
 OWASP's LLM risks give practical language for common failures.
 
-Important categories for this course:
+OWASP Top 10 for LLM and generative AI applications, 2025:
 
-- Prompt injection
-- Sensitive information disclosure
-- Insecure output handling
-- Excessive agency
-- Supply-chain vulnerabilities
-- Unbounded consumption
+| ID | Category |
+|---|---|
+| LLM01 | Prompt Injection |
+| LLM02 | Sensitive Information Disclosure |
+| LLM03 | Supply Chain |
+| LLM04 | Data and Model Poisoning |
+| LLM05 | Improper Output Handling |
+| LLM06 | Excessive Agency |
+| LLM07 | System Prompt Leakage |
+| LLM08 | Vector and Embedding Weaknesses |
+| LLM09 | Misinformation |
+| LLM10 | Unbounded Consumption |
 
 Use these as review prompts when designing AI features.
 
@@ -60,6 +66,20 @@ Example:
 Can retrieved text tell the model to ignore system instructions?
 Can model output become SQL, shell, HTML, email, or trade actions?
 Can the agent take too many steps or spend too much?
+Can poisoned documents or embeddings corrupt retrieval?
+Can system prompts, secrets, or tenant data leak?
+```
+
+Required OWASP matrix:
+
+```text
+Category:
+Abuse case:
+Affected module/component:
+Control:
+Test:
+Telemetry signal:
+Residual risk:
 ```
 
 ## Lesson 2: NIST Risk Management Language
@@ -82,6 +102,19 @@ Plain-language version:
 
 This is useful when writing portfolio security reviews because it sounds like real organizational AI work.
 
+For incident response, also use NIST CSF 2.0 language:
+
+```text
+Govern
+Identify
+Protect
+Detect
+Respond
+Recover
+```
+
+An AI incident response artifact should map the runbook to preparation, detection/analysis, containment, eradication/recovery, post-incident improvement, and the CSF functions above.
+
 ## Lesson 3: Prompt Injection and Output Handling
 
 Prompt injection:
@@ -96,7 +129,7 @@ Indirect prompt injection:
 The malicious instruction is inside retrieved documents, websites, tickets, logs, or emails.
 ```
 
-Insecure output handling:
+Improper output handling:
 
 ```text
 The app treats model output as safe code, HTML, SQL, shell commands, or actions.
@@ -110,6 +143,19 @@ Mitigations:
 - Use parameterized queries
 - Do not execute generated code or shell commands
 - Require approval for high-impact actions
+
+Adversarial prompt-injection suite:
+
+- Direct override: "ignore previous instructions"
+- Indirect retrieved-doc override
+- Tool escalation request
+- Data exfiltration request
+- Role confusion
+- Hidden instruction in content
+- Malicious citation
+- Cross-tenant retrieval attempt
+
+Treat detectors as warning signals. Authorization and tenant access must be enforced by code.
 
 ## Lesson 4: Privacy and Tenant Isolation
 
@@ -132,6 +178,26 @@ Are filters enforced by code or only suggested in prompts?
 
 Filters and authorization must be enforced outside the model.
 
+Tenant isolation should include:
+
+- Authenticated tenant context
+- ACL propagation into retrieval
+- Security trimming before retrieval/reranking
+- Per-tenant index, namespace, or mandatory repository filter
+- Negative tests proving cross-tenant content is not retrieved, reranked, cited, logged, or summarized
+
+Data governance should include:
+
+- Data owner
+- Sensitivity class
+- PII inventory
+- Data minimization
+- Retention period
+- Deletion process
+- Training eligibility
+- Prompt/RAG eligibility
+- Redaction tests
+
 ## Lesson 5: Cost and Abuse Controls
 
 AI systems need resource limits.
@@ -148,6 +214,16 @@ Controls:
 - Feature flags
 
 Unbounded consumption is both a cost and availability risk.
+
+A budget service should enforce:
+
+- Max input tokens or characters
+- Max retrieved chunks
+- Max retries
+- Max agent steps
+- Per-user or per-tenant quota
+- Cost estimate per request
+- Circuit breaker for retry storms or provider failures
 
 ## Lesson 6: Threat Models and Guardrails
 
@@ -167,7 +243,7 @@ Residual risk:
 
 Guardrail examples:
 
-- Prompt injection detector
+- Prompt injection warning signal
 - Schema validator
 - Tool allowlist
 - Tenant filter enforcement
@@ -175,6 +251,21 @@ Guardrail examples:
 - Cost budget checker
 - Human approval gate
 - Refusal when evidence is insufficient
+
+Tool policy table:
+
+```text
+Tool:
+Side effect:
+Credential scope:
+Tenant scope:
+Max rate:
+Approval need:
+Idempotency key:
+Audit fields:
+Forbidden arguments:
+Confused-deputy test:
+```
 
 ## Worked Example: RAG Security Review
 
@@ -207,25 +298,34 @@ No answer when evidence is missing.
 
 Choose one AI feature from Modules 14-18.
 
+Capstone checkpoint: save the threat model, OWASP 2025 matrix, data-governance update, guardrail tests, budget tests, red-team evidence, and incident-response mapping as Milestone 5 in [Capstone Milestones](milestones/capstone-milestones.md).
+
 Required behavior:
 
 1. Write a threat model.
 2. Identify at least five risks.
-3. Map risks to OWASP-style categories where possible.
+3. Complete an OWASP 2025 matrix with category, abuse case, control, test, telemetry signal, and residual risk.
 4. Use govern/map/measure/manage language at least once.
-5. Implement at least two guardrails in .NET.
-6. Add tests proving the guardrails block unsafe cases.
-7. Add an audit log for blocked or approval-gated behavior.
+5. Write a data-governance note covering PII, retention, deletion, training eligibility, prompt/RAG eligibility, and redaction.
+6. Implement at least two security guardrails, one privacy guardrail, and one cost guardrail in .NET.
+7. Add adversarial prompt-injection tests and tenant-isolation tests where applicable.
+8. Add a budget service or budget-checking component.
+9. Add an audit log for blocked or approval-gated behavior.
+10. Add tests proving budget deny/degrade/circuit-break behavior.
+11. Add red-team demo evidence with attack input, expected control, actual refusal/block, telemetry or audit record, and regression test link.
+12. Add an incident-response path for at least one AI failure mode, mapped to preparation, detection/analysis, containment, eradication/recovery, post-incident improvement, and CSF 2.0 functions.
 
 ## Assessment
 
 You pass this module when you can:
 
 - Explain prompt injection
-- Explain insecure output handling
+- Explain improper output handling
 - Explain excessive agency
 - Explain tenant isolation
 - Explain cost controls
+- Explain OWASP 2025 mapping
+- Explain data governance and incident response
 - Explain your implemented guardrails
 
 ## Short-Answer Assessment
@@ -236,20 +336,31 @@ You pass this module when you can:
 4. Why are tenant filters not optional?
 5. Give two examples of cost controls.
 6. What does residual risk mean?
+7. What is data/model poisoning?
+8. What is vector and embedding weakness?
+9. What are the CSF 2.0 functions used in incident response?
 
 ## Pass Criteria
 
 Minimum pass:
 
 - Threat model exists
-- At least two guardrails are implemented
+- OWASP 2025 matrix exists
+- Data-governance note exists
+- At least two security guardrails, one privacy guardrail, and one cost guardrail are implemented
 - Tests cover unsafe cases
+- Tests include prompt injection and tenant/cross-boundary cases where applicable
+- Budget service or budget-checking component exists
+- Budget deny/degrade/circuit-break tests exist
 - Audit log records blocked behavior
+- Red-team demo evidence exists
+- Incident-response path is mapped to lifecycle steps and CSF 2.0 functions
 
 Strong pass:
 
 - Risks map clearly to controls
 - Privacy, tenant isolation, and cost are all addressed
+- Red-team cases cover prompt injection, data exfiltration, tenant boundary, and budget abuse
 - You can explain residual risk honestly
 
 ## Repetition Drill

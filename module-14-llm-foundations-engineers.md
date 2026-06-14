@@ -12,6 +12,7 @@ By the end of this module, you should be able to explain:
 - Fine-tuning vs prompting vs RAG
 - How to design structured inputs and outputs
 - How prompt injection works
+- Why prompt-injection detectors are warnings, not authorization controls
 - How `Microsoft.Extensions.AI` fits into a .NET LLM app
 
 ## Why This Module Matters
@@ -186,6 +187,27 @@ Defensive habits:
 - Test malicious input examples
 - Never rely only on a prompt for security
 
+A prompt-injection detector can be useful as a signal, but it is not the security boundary. Authorization, tool allowlists, tenant filters, and output validation must be enforced by code.
+
+## Lesson 7: First Threat Model
+
+Create a one-page threat model for every LLM feature.
+
+```text
+Feature:
+Trusted inputs:
+Untrusted inputs:
+Model output:
+Downstream actions:
+Sensitive data:
+Abuse cases:
+Controls:
+Tests:
+Residual risk:
+```
+
+This template will be reused in tool calling, RAG, agents, deployment, and Module 19.
+
 ## Worked Example: Defensive Summarizer
 
 Input:
@@ -224,8 +246,10 @@ Required behavior:
 3. Return a typed response object.
 4. Validate the response shape.
 5. Include warnings for missing evidence or instruction-like untrusted content.
-6. Add tests for malicious or conflicting input instructions.
-7. Keep real model calls optional and disabled by default.
+6. Write a one-page threat model.
+7. Add adversarial tests for direct injection, role confusion, hidden instructions, data exfiltration requests, and "ignore previous instructions."
+8. Treat prompt-injection detection as a warning signal, not an authorization decision.
+9. Keep real model calls optional and disabled by default.
 
 ## Assessment
 
@@ -236,6 +260,7 @@ You pass this module when you can:
 - Explain why hallucination happens
 - Explain when RAG is better than fine-tuning
 - Explain prompt injection and one mitigation
+- Explain why detectors do not replace authorization
 - Run deterministic tests without a real LLM call
 
 ## Short-Answer Assessment
@@ -246,6 +271,7 @@ You pass this module when you can:
 4. Why is an LLM not a database?
 5. When should you prefer RAG over fine-tuning?
 6. Why should untrusted text not be treated as instructions?
+7. Why is a prompt-injection detector not enough by itself?
 
 ## Pass Criteria
 
@@ -254,12 +280,14 @@ Minimum pass:
 - Typed request and response exist
 - Fake client tests pass
 - Prompt injection cases are tested
+- Threat model exists
 - Output is validated before use
 
 Strong pass:
 
 - Real provider can be swapped in through configuration
 - Unsafe or unsupported outputs return warnings
+- Adversarial suite includes direct and indirect injection examples
 - You can explain the model limits without hype
 
 ## Repetition Drill

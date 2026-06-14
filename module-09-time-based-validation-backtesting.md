@@ -174,6 +174,8 @@ The April drop may signal drift, seasonality, or a product change.
 
 Create a C# evaluator for time-ordered data.
 
+Use `starter-data/scanner-snapshots.csv` or timestamped rows derived from `starter-data/tickets.csv` for the first tiny evaluator.
+
 Required behavior:
 
 1. Load records with event timestamps.

@@ -14,6 +14,7 @@ By the end of this module, you should be able to present:
 - Tests
 - Monitoring/logging
 - Safety, privacy, cost, and security controls
+- Incident response and rollback evidence
 - A demo script and architecture walkthrough
 
 ## Why This Module Matters
@@ -77,6 +78,8 @@ Good alternatives:
 - Stock automation AI scanner ranker
 
 Choose the project that gives the strongest evidence of transferable skill.
+
+Use [Capstone Milestones](milestones/capstone-milestones.md) so the project starts during earlier modules. Module 20 should be integration, polish, final evaluation, and demo preparation.
 
 ## Required Architecture Evidence
 
@@ -151,13 +154,20 @@ LLM structured workflow:
 Include:
 
 - Threat model
+- OWASP 2025 matrix
+- Data-governance note
 - Guardrails
+- At least two security controls
+- At least one privacy control
+- At least one cost control
 - Audit logs
 - Secrets plan
 - Tenant isolation notes if applicable
 - Cost controls
 - Rollback plan
 - Monitoring report
+- Incident-response path
+- Red-team demo evidence: attack input, expected control, actual refusal/block, telemetry or audit record, and regression test link
 
 The goal is not perfection. The goal is to show that you think like someone who can ship responsibly.
 
@@ -175,7 +185,8 @@ Recommended flow:
 6. Run one safety or refusal case.
 7. Show logs, metrics, or audit records.
 8. Explain evaluation results.
-9. Explain known limitations and next improvements.
+9. Run one red-team or misuse case.
+10. Explain incident response, rollback, known limitations, and next improvements.
 
 ## Portfolio README
 
@@ -254,12 +265,23 @@ Final review includes:
 
 Minimum pass:
 
-- End-to-end system runs locally
-- Core AI workflow works
-- Tests exist
-- Evaluation evidence exists
+- End-to-end system runs locally using documented commands such as `dotnet build`, `dotnet test`, `dotnet run`, or `dotnet aspire run`
+- Core AI workflow has a named demo command/request and expected output
+- Tests include named categories: data/parser, feature or retrieval, API/service, safety/security, eval regression, and budget/cost where applicable
+- Evaluation gates are repeatable and have pass/fail thresholds for the chosen project type
+- CI/CD or local verification command runs build, tests, eval gate, package audit, and secret scan
 - README and demo script exist
-- At least one safety control is implemented
+- Threat model exists
+- OWASP 2025 matrix exists
+- Data-governance note exists
+- At least two security controls are implemented
+- At least one privacy control is implemented
+- At least one cost control is implemented
+- Budget control enforces deny, degrade, or circuit-break behavior and has tests
+- At least one monitoring signal is captured
+- Log/trace/audit redaction tests prove raw prompts, retrieved documents, PII, and secrets are not emitted
+- Incident-response path includes preparation, detection/analysis, containment, eradication/recovery, post-incident improvement, and CSF 2.0 mapping
+- Red-team demo evidence exists with attack input, expected control, actual refusal/block, telemetry/audit record, and regression test link
 
 Strong pass:
 

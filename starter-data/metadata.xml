@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<MetadataSnapshot snapshotId="meta-2026-06-14" capturedAt="2026-06-14T12:00:00Z">
+  <Record id="doc-100" tenantId="tenant-a" sourceType="policy" title="Password Rotation" effectiveDate="2026-01-01">
+    <Text>Service credentials must rotate every 90 days.</Text>
+  </Record>
+  <Record id="doc-101" tenantId="tenant-a" sourceType="runbook" title="ERR_AUTH_401" effectiveDate="2026-03-01">
+    <Text>ERR_AUTH_401 after deployment often indicates token audience or issuer mismatch.</Text>
+  </Record>
+  <Record id="doc-102" tenantId="tenant-b" sourceType="policy" title="Billing Export" effectiveDate="2026-02-15">
+    <Text>Billing exports are restricted to tenant billing administrators.</Text>
+  </Record>
+  <Record id="doc-bad" tenantId="tenant-a" sourceType="runbook" title="" effectiveDate="not-a-date">
+    <Text>Malformed metadata fixture.</Text>
+  </Record>
+</MetadataSnapshot>

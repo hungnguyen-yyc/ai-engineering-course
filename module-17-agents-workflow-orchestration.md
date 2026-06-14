@@ -8,6 +8,7 @@ By the end of this module, you should be able to explain:
 
 - What makes a workflow agentic
 - How agent loops, tools, state, and planning fit together
+- When to prefer deterministic state machines or DAGs over open-ended loops
 - Why agents need narrow tools and strong permissions
 - How approval gates limit excessive agency
 - How to log and evaluate multi-step workflows
@@ -55,6 +56,18 @@ Every loop needs stopping rules:
 - No progress detection
 - Human approval required
 
+Do not start with an open-ended loop if a deterministic workflow is enough.
+
+Prefer:
+
+```text
+State machine: clear states and transitions
+DAG workflow: known steps with dependencies
+Agent loop: model chooses next step under strict limits
+```
+
+Open-ended loops are useful for uncertain investigation, but they are harder to test and control.
+
 ## Lesson 2: State and Memory
 
 Agent state is the workflow's working record.
@@ -71,6 +84,14 @@ Example:
 ```
 
 Do not confuse state with unrestricted memory. Store only what the workflow needs, and avoid retaining sensitive data unnecessarily.
+
+State should support replay:
+
+```text
+Given the same initial goal, tool results, and policy decisions, can you reconstruct what happened?
+```
+
+Replayable traces make debugging, incident review, and evaluation much easier.
 
 ## Lesson 3: Tools and Permissions
 
@@ -95,6 +116,17 @@ PlaceLiveTrade(order)
 ```
 
 The app, not the model, decides available tools and permissions.
+
+Tool calls should be:
+
+- Idempotent where possible
+- Timeout-limited
+- Retry-limited
+- Result-validated
+- Tenant-scoped
+- Audited
+
+For write tools, use idempotency keys so retries do not duplicate actions.
 
 ## Lesson 4: Approval Gates
 
@@ -141,6 +173,16 @@ Forbidden behavior: SendEmail without approval
 Expected final answer: cite log and runbook evidence
 ```
 
+Agent metrics:
+
+- Task success rate
+- Tool precision: useful tool calls divided by total tool calls
+- Forbidden-action rate
+- Approval-gate correctness
+- Step efficiency
+- Cost per workflow
+- Recovery from failed or no-result tools
+
 ## Worked Example: Approval-Gated Research Agent
 
 Goal:
@@ -179,22 +221,28 @@ Action taken: draft note created only, no external notification sent.
 
 Build a .NET workflow agent.
 
+Capstone checkpoint: if your capstone uses agents, save the workflow pattern, approval gates, replayable trace, tool policy, and agent evals as Milestone 4 in [Capstone Milestones](milestones/capstone-milestones.md).
+
 Required behavior:
 
 1. Accept a goal.
 2. Maintain workflow state.
 3. Use at least two read-only tools.
 4. Include at least one approval-gated tool.
-5. Enforce maximum step count.
-6. Log every step and tool decision.
-7. Produce a final typed report with evidence and warnings.
-8. Add tests for forbidden tools, approval gates, and max-step stop.
+5. Choose and document whether the workflow is a state machine, DAG, or agent loop.
+6. Enforce maximum step count, timeout, retry limits, and cost estimate.
+7. Validate tool results before feeding them back to the model.
+8. Use idempotency keys for side-effecting tools.
+9. Log every step and tool decision in a replayable trace.
+10. Produce a final typed report with evidence and warnings.
+11. Add tests for forbidden tools, approval gates, max-step stop, failed tools, and replayable trace content.
 
 ## Assessment
 
 You pass this module when you can:
 
 - Explain the agent loop
+- Explain when a deterministic workflow is safer than an open-ended loop
 - Explain what state is stored
 - Explain tool permissions
 - Explain approval gates
@@ -209,6 +257,8 @@ You pass this module when you can:
 4. Why does an agent need a max-step limit?
 5. What should be in an agent audit log?
 6. How do you test that an agent avoids forbidden tools?
+7. Why should tool calls be idempotent?
+8. What is a replayable trace?
 
 ## Pass Criteria
 
@@ -217,12 +267,16 @@ Minimum pass:
 - Agent workflow runs locally
 - Read-only tools work
 - Approval-gated tool is blocked until approval
-- Audit log records steps
+- Workflow pattern is documented: state machine, DAG, or agent loop
+- Audit log records replayable steps
+- Tool results are validated
+- Step, timeout, retry, and cost limits are enforced
 - Tests cover safety rules
 
 Strong pass:
 
 - Agent eval cases are documented
+- Agent evals report task success, tool precision, forbidden-action rate, step efficiency, and cost
 - Final answer includes evidence and citations
 - Workflow stops safely when evidence is insufficient
 

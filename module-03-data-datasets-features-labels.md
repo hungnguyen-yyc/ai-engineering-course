@@ -41,6 +41,10 @@ Raw records
 
 Python literacy note: many AI examples use pandas for this stage. You do not need pandas for the assignment, but you should be able to read simple Python examples and translate the idea into C#.
 
+Starter fixtures are available in [starter-data](starter-data/README.md). Use them unless you deliberately choose a different domain.
+
+Capstone checkpoint: save your dataset contract, data-governance note, raw fixture data, parsed clean dataset, parse-error examples, and leakage-risk notes as Milestone 1 in [Capstone Milestones](milestones/capstone-milestones.md).
+
 ## Lesson 1: Records, Features, and Labels
 
 A dataset is a collection of examples.
@@ -206,6 +210,8 @@ Minimum dataset contract:
 
 ```text
 Dataset name:
+Owner:
+Sensitivity class:
 One row means:
 Prediction time:
 Feature columns:
@@ -213,21 +219,66 @@ Label column:
 Fields intentionally excluded:
 Known leakage risks:
 Known parse limitations:
+PII fields:
+Retention period:
+Deletion process:
+Training eligibility:
+Prompt/RAG eligibility:
+Redaction rules:
 ```
 
 Example:
 
 ```text
 Dataset name: support-ticket-urgency-v1
+Owner: learning project
+Sensitivity class: synthetic
 One row means: one support ticket at creation time
 Prediction time: ticket creation
 Feature columns: customer tier, product area, subject length, body length
 Label column: escalated within 24 hours
 Fields excluded: final resolution, assigned engineer, escalation timestamp
 Known risks: customer tier changes over time; export must preserve original tier
+PII fields: none in synthetic fixture
+Retention period: course duration
+Training eligibility: yes, synthetic only
+Prompt/RAG eligibility: yes, synthetic only
 ```
 
 This kind of note protects future you from training on a dataset you no longer understand.
+
+## Lesson 6: Data Governance
+
+Data governance answers:
+
+```text
+What data is this?
+Who owns it?
+How sensitive is it?
+What can it be used for?
+When should it be deleted?
+```
+
+For this course, prefer synthetic or scrubbed data. Do not use real customer data, secrets, private account details, or production logs unless you have permission and a clear redaction process.
+
+Every dataset should identify:
+
+- PII fields
+- Sensitive fields
+- Fields allowed for training
+- Fields allowed in prompts
+- Fields allowed for RAG indexing
+- Fields that must be redacted from logs
+- Retention and deletion expectations
+
+Example:
+
+```text
+Raw ticket body may contain PII.
+Do not log raw body text.
+Do not send raw body text to an LLM unless the feature is approved for that use.
+Store redacted text or derived features when possible.
+```
 
 ## Worked Example: From JSON Events to Dataset Rows
 
@@ -272,10 +323,10 @@ Create a Module 3 lab that reads at least two messy input formats and writes a c
 
 Recommended sources:
 
-- A small CSV of support tickets
-- A nested JSON file of application events
-- An XML file of metadata records
-- Synthetic stock scanner snapshots if you want a trading example
+- `starter-data/tickets.csv`
+- `starter-data/events.jsonl`
+- `starter-data/metadata.xml`
+- `starter-data/scanner-snapshots.csv` if you want a trading example
 
 Required behavior:
 
@@ -285,7 +336,8 @@ Required behavior:
 4. Record parse errors instead of silently ignoring bad rows.
 5. Write a clean CSV or SQLite table.
 6. Write a dataset contract markdown file.
-7. Add tests for at least three parser cases and one leakage check.
+7. Write a data-governance note covering sensitivity, PII, retention, deletion, and training/prompt/RAG eligibility.
+8. Add tests for at least three parser cases, one leakage check, and one redaction or "do not log raw sensitive data" rule.
 
 Suggested project shape:
 
@@ -329,12 +381,15 @@ Minimum pass:
 - At least two input formats are parsed
 - Bad rows are reported
 - Dataset contract exists
+- Data-governance note exists
 - Tests cover parser success, parser failure, and one leakage risk
+- Tests cover at least one privacy/redaction rule
 
 Strong pass:
 
 - Dataset contract is clear enough for another person to use
 - Tests include edge cases for missing fields and invalid timestamps
+- You can explain why each field is or is not allowed for training, prompting, or RAG
 - You can explain which fields were excluded and why
 
 ## Repetition Drill

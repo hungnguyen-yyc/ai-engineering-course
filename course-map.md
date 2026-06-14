@@ -26,6 +26,10 @@ This is intentionally more rigorous than generic "chat with a PDF" projects. The
 - Safety, privacy, and cost controls
 - Enough Python literacy to read common AI examples without leaving C# as the main stack
 
+Before Module 1, use [Module 00: Prerequisite Diagnostic](module-00-prerequisite-diagnostic.md) as a readiness check. It is not counted as one of the 20 course modules.
+
+Use [Course Assessment Rubric](rubrics/assessment-rubric.md), [Modules 03-20 Short-Answer Key](answer-keys/modules-03-20-short-answer-key.md), [Starter Data](starter-data/README.md), and [Capstone Milestones](milestones/capstone-milestones.md) throughout the course.
+
 ## Coding Default
 
 Coding assignments are .NET-first.
@@ -53,7 +57,7 @@ Python may appear as optional comparison material, but it is not the main implem
 
 ## Time Planning
 
-There are 20 modules.
+There are 20 modules, plus optional Module 00 as a prerequisite diagnostic.
 
 Suggested pacing:
 
@@ -72,10 +76,22 @@ Expected effort:
 
 Do not rush assessments. The goal is durable skill, not finishing the table.
 
+Suggested module workload should be tracked as four buckets:
+
+| Bucket | What It Includes |
+|---|---|
+| Reading | Lessons, worked examples, and review notes |
+| Build | Implementation, data preparation, and configuration |
+| Verify | Tests, evals, and local run evidence |
+| Report | Short written explanation, tradeoffs, risks, and next steps |
+
+If a module takes longer than the estimate, prefer reducing scope over skipping verification.
+
 ## Module Overview
 
 | # | Module | Level | Main Outcome | .NET-First Build |
 |---:|---|---|---|---|
+| 0 | Prerequisite Diagnostic | Prep | Check .NET, data, testing, statistics, vector, and security readiness | Self-assessment and mini tasks |
 | 1 | AI Engineering Orientation | Basic | Understand the AI engineering role and product mental model | AI product map, no code required |
 | 2 | .NET AI Engineering Setup | Basic | Set up a modern .NET AI workspace | Solution with DI, logging, tests, `Microsoft.Extensions.AI`, Aspire preview notes |
 | 3 | Enterprise Data, Features, and Labels | Basic | Build datasets from messy structured data | C# parser for logs/JSON/CSV/XML plus dataset writer |

@@ -1,0 +1,6 @@
+symbol,scan_timestamp,momentum_quality,risk_reward_ratio,weekly_aligned,earnings_risk_flag,target1_hit_before_stop_within_10d,expected_return_pct
+AAPL,2026-05-01T20:00:00Z,0.82,2.1,true,false,true,4.2
+MSFT,2026-05-01T20:00:00Z,0.51,1.4,false,false,false,-1.1
+NVDA,2026-05-01T20:00:00Z,0.76,2.6,true,true,false,-2.5
+AMD,2026-05-02T20:00:00Z,0.69,1.9,true,false,true,3.1
+TSLA,2026-05-02T20:00:00Z,0.44,1.2,false,true,false,-3.8
