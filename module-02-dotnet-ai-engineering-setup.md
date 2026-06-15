@@ -422,6 +422,82 @@ dotnet test
 dotnet run --project src/AiCourse.Console
 ```
 
+## Deep Dive: Why This Setup Matters
+
+This module is not busywork before the "real AI." It creates the engineering boundary that lets AI work become testable, replaceable, observable, and safe. Later modules will add classifiers, retrieval, LLMs, tools, and agents. Those pieces need somewhere disciplined to live.
+
+### Lesson 1: The AI Engineering Project Boundary
+
+The boundary answers a simple question: where does AI behavior end and ordinary software begin? DTOs, interfaces, validators, repositories, and application services help keep that boundary visible.
+
+For example, an AI summarizer should not be a random prompt inside `Program.cs`. It should have a request DTO, a service interface, an implementation, validation, tests, logging, and a clear response shape. That lets you swap a fake client for a real model later without changing the whole app.
+
+How it breaks: if the prompt, file parsing, model call, and console output are tangled together, every future change becomes risky. You cannot test failure cases cheaply, and you cannot tell whether a bug came from data parsing, prompt design, model output, or display logic.
+
+### Lesson 2: Console App vs API vs Worker Service
+
+Project type is a product behavior decision. A console app is good for a local one-shot run. An API is good when other systems need request/response predictions. A worker is good when work happens on a schedule or queue. A class library holds reusable logic. A test project protects behavior.
+
+The same AI capability may move through several shapes. You might prototype a classifier in a console app, move the training pipeline into a worker, serve predictions through an API, and keep shared DTOs in a class library.
+
+Common misconception: the first project type is not destiny. The important habit is separating reusable logic from the host so the host can change later.
+
+### Lesson 3: Dependency Injection
+
+Dependency injection lets your services declare what they need instead of constructing everything directly. For AI engineering, this is especially useful because model clients, vector stores, clocks, file systems, and configuration often need fake versions in tests.
+
+Example: `TicketSummarizer` depends on `IChatClient`. In tests, you register a fake deterministic client. In development, you register a local or hosted provider. The summarizer code does not need to know which one it received.
+
+How it breaks: if a service creates its own HTTP client, reads secrets directly, or calls the live model from inside business logic, tests become slow, expensive, flaky, and hard to isolate.
+
+### Lesson 4: Configuration
+
+Configuration separates code from environment-specific values. Paths, model names, thresholds, feature flags, batch sizes, and provider endpoints should be configurable because they change more often than the code should.
+
+Secrets are not ordinary configuration. They should come from user secrets, environment variables, a vault, or deployment configuration, not committed files.
+
+How it breaks: hard-coded paths make the project work only on one machine. Hard-coded thresholds make experiments hard to compare. Committed secrets create security incidents.
+
+### Lesson 5: Logging and Telemetry
+
+Logs should explain what happened without leaking sensitive data. In AI systems, useful logs include dataset version, model version, request ID, threshold used, validation warnings, latency, cost, and refusal reason.
+
+Good logging is structured. Instead of `"AI worked"`, log fields like `TicketId`, `ModelVersion`, `ElapsedMs`, `WarningCount`, and `Decision`. This makes later debugging and monitoring possible.
+
+How it breaks: if logs contain raw prompts, PII, API keys, or tenant data, observability becomes a privacy and security risk. If logs are vague, incidents become guesswork.
+
+### Lesson 6: Testing AI/Data Code
+
+Not every AI behavior is deterministic, but much of the surrounding system can be. You can test parsers, feature builders, validators, prompt builders, schema parsing, thresholds, safety gates, and fake model responses.
+
+The goal is not to pretend a fake client proves real model quality. The goal is to prove your software boundary behaves correctly before spending time or money on live model calls.
+
+How it breaks: if the first test requires a real provider, network access, and a secret key, developers stop running tests. That is how small AI demos quietly become fragile systems.
+
+### Lesson 7: Microsoft.Extensions.AI
+
+The important idea is provider abstraction. Your application should depend on stable concepts like chat clients or embedding generators, not on provider-specific code spread through business logic.
+
+This is similar to depending on `ILogger<T>` instead of one logging vendor directly. The abstraction does not remove all provider differences, but it gives your code a cleaner boundary.
+
+Common misconception: an abstraction does not make model behavior identical across providers. You still need tests, validation, and versioned expectations.
+
+### Lesson 8: .NET Aspire Awareness
+
+Aspire becomes useful when the app grows beyond one process. A realistic AI system may include an API, worker, database, vector store, cache, telemetry, and model provider configuration.
+
+You do not need Aspire on day one to understand AI concepts. But knowing where it fits prevents you from designing everything as disconnected console scripts.
+
+How it breaks: when infrastructure is not described anywhere, local setup becomes tribal knowledge. New developers cannot run the system, and production behavior drifts away from development behavior.
+
+### Lesson 9: Reproducible Local Runs
+
+A reproducible run is a trust contract. It means another person can clone the repo, run documented commands, and see the same kind of behavior without private machine state.
+
+For portfolio work, reproducibility is part of credibility. A reviewer should be able to see how to build, test, run, and inspect the system.
+
+How it breaks: if a demo depends on hidden files, shell history, one-off manual steps, or live paid calls with no fallback, it becomes impossible to review fairly.
+
 ## Assignment: Build the Module 2 .NET Skeleton
 
 Create a new lab folder for this course. A relative path inside a course workspace is easiest to keep portable:

@@ -80,7 +80,7 @@ Suggested module workload should be tracked as four buckets:
 
 | Bucket | What It Includes |
 |---|---|
-| Reading | Lessons, worked examples, and review notes |
+| Reading | Lessons, Deep Dive notes, worked examples, and review notes |
 | Build | Implementation, data preparation, and configuration |
 | Verify | Tests, evals, and local run evidence |
 | Report | Short written explanation, tradeoffs, risks, and next steps |

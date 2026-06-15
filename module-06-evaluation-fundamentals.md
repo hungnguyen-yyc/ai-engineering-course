@@ -180,6 +180,58 @@ The habit is the same:
 Define expected behavior before trusting the system.
 ```
 
+## Deep Dive: Evaluation as Product Evidence
+
+Evaluation is the bridge between model behavior and product trust. A model score by itself is not evidence. Evidence comes from a defined dataset, chosen metrics, thresholds, slice checks, and examples of mistakes.
+
+### Lesson 1: Metrics Follow Decisions
+
+Start by naming the decision. Are you sorting a dashboard, alerting a human, blocking a transaction, placing a trade, or answering from documents? The risk level determines the metric focus.
+
+Metrics are tools, not trophies. A high score on the wrong metric can create a bad product. For example, high accuracy is not helpful if all urgent tickets are missed.
+
+Practical habit: write the product decision and the cost of each error before choosing metrics.
+
+### Lesson 2: Threshold Tuning
+
+Thresholds convert scores into actions. Lower thresholds catch more positives but create more false alarms. Higher thresholds reduce false alarms but miss more positives.
+
+Use validation data to choose thresholds because threshold choice is a design decision. Keep the locked test set for the final report after choices are made.
+
+How it breaks: if you tune thresholds on the test set, the test result becomes optimistic. The model may disappoint when it sees new data.
+
+### Lesson 3: Cost of Mistakes
+
+False positives and false negatives are product events. Their cost depends on the workflow.
+
+In a low-risk dashboard, a false positive may only waste attention. In a live trading workflow, a false positive may trigger financial risk. In security, a false negative may let an attack continue.
+
+Useful exercise: for every model, write "a false positive causes..." and "a false negative causes..." in plain language. That usually clarifies the metric.
+
+### Lesson 4: Calibration Intuition
+
+Calibration asks whether scores behave like probabilities. If a system says 0.80, that should mean roughly 80 out of 100 similar cases are positive.
+
+A model can rank well but be poorly calibrated. That means high scores are useful for ordering, but not safe to describe as literal probabilities.
+
+How it breaks: users treat an uncalibrated 0.90 as "90 percent guaranteed." If calibration is not measured, prefer language like "high model score" instead of "90 percent chance."
+
+### Lesson 5: Metric Stability
+
+Metrics need enough examples to be meaningful. A recall score based on 5 positives is fragile. One different example can change the story.
+
+Always report support counts with metrics. If slice sizes are small, say so. A humble metric report is better than a confident but unstable claim.
+
+How it breaks: a team celebrates a 100 percent score on a tiny slice, ships the model, and later learns the slice had only three examples.
+
+### Lesson 6: LLM, RAG, and Agent Eval Preview
+
+Generative systems still need expected behavior. The format changes, but the habit does not. You define inputs, expected claims, forbidden claims, sources, refusal behavior, tool restrictions, and pass/fail rules.
+
+For RAG, evaluation asks whether the right evidence was retrieved and whether the final answer stayed grounded. For agents, evaluation asks whether the workflow chose safe tools, stopped appropriately, and produced a trace.
+
+Common misconception: subjective outputs cannot be evaluated. They can, but you need clear rubrics, examples, and repeatable checks.
+
 ## Worked Example: Three Thresholds
 
 Suppose a ticket classifier produces scores.

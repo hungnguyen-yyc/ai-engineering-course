@@ -208,6 +208,62 @@ Was it allowed or blocked?
 What result was returned?
 ```
 
+## Deep Dive: Typed LLMs and Permissioned Tools
+
+This module turns an LLM from a text generator into a component inside a software system. The model may propose structure or actions, but code decides what is valid, authorized, and safe.
+
+### Lesson 1: Structured Outputs
+
+Structured output gives the app something it can validate. A JSON object with `riskLevel`, `recommendedAction`, `evidence`, and `status` can be checked by code. A paragraph saying "seems risky" cannot be checked reliably.
+
+Valid shape is only the first gate. The app still needs product rules. A valid JSON object that recommends an unsupported action is still unsafe.
+
+How it breaks: the model returns valid JSON with `"recommendedAction": "delete_ticket"`. Schema validation passes unless the enum or policy rejects that action.
+
+### Lesson 2: Validation and Retries
+
+Validation should produce specific errors. "Invalid response" is less useful than "riskLevel must be one of low, medium, high" or "evidence is required when status is answered."
+
+A single repair retry can improve reliability, but infinite retries turn model uncertainty into cost and latency. After bounded retries, fail safely.
+
+How it breaks: the app keeps retrying invalid outputs until cost spikes or users wait too long. Retrying is not a substitute for fallback behavior.
+
+### Lesson 3: Tool Calling
+
+Tool calling lets the model request application capabilities. That is powerful because the model can fetch data or ask the app to perform steps. It is risky because tools can have side effects.
+
+Start with read-only tools because their failure modes are easier to contain. Add write tools only with idempotency, approval gates, and audit logs.
+
+Text diagram:
+
+```text
+model proposes tool call -> app validates arguments -> policy authorizes -> tool executes -> result returns as untrusted data
+```
+
+### Lesson 4: Tool Allowlists and Arguments
+
+The model should never have arbitrary access. It gets a menu of allowed tools for the current user, tenant, workflow, and risk level.
+
+Argument validation is just as important as tool selection. A safe tool with unsafe arguments can still leak data or create harm.
+
+How it breaks: `GetTicket(ticketId)` is read-only, but if `ticketId` can reference another tenant, the read-only tool becomes a data leak.
+
+### Lesson 5: Tool Policy Table
+
+A policy table makes tool risk review concrete. It records side effects, credential scope, tenant scope, approval needs, rate limits, idempotency, forbidden arguments, and audit fields.
+
+Complete mediation means every call is checked every time. Do not authorize the workflow once and then trust every later model request.
+
+Common misconception: tool safety lives in the prompt. The prompt can describe rules, but enforcement belongs in code.
+
+### Lesson 6: Authorization and Audit Logs
+
+Authorization asks whether this caller may perform this action on this resource now. Audit logs preserve who proposed the action, what arguments were used, what policy decided, and what happened.
+
+Audit logs are not only for security teams. They are also debugging and evaluation data for agentic workflows.
+
+How it breaks: a tool call fails in production, but the log only says "tool error." You need model version, user/tenant, tool name, argument summary, policy decision, and result summary.
+
 ## Worked Example: Safe Ticket Tool Workflow
 
 User asks:

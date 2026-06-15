@@ -151,6 +151,58 @@ App stops at row 501.
 Next run resumes or safely skips already-ingested rows using checkpoints and unique keys.
 ```
 
+## Deep Dive: Making Data Flow Repeatable
+
+A pipeline is an agreement about what happens to data every time it appears. The goal is not just to process records once. The goal is to process them again safely, explain what happened, and recover when something goes wrong.
+
+### Lesson 1: Batch vs Streaming Thinking
+
+Batch and streaming are different operating modes, but both need the same core discipline: stable IDs, validation, logs, checkpoints, and repeatability.
+
+Start with batch because it is easier to inspect. Design it so it could later become streaming: process one record at a time, track progress, and make duplicate handling explicit.
+
+How it breaks: a script that assumes "this file is new" works once. A pipeline that tracks source IDs and run IDs can survive reruns, partial failures, and backfills.
+
+### Lesson 2: Idempotency
+
+Idempotency means the same input can be processed again without corrupting state. This is essential because retries, restarts, redeploys, and backfills are normal.
+
+The usual implementation is a stable key plus an upsert or skip rule. The rule should be documented: same ID means ignore, update, or compare version.
+
+How it breaks: duplicate records inflate class counts, distort metrics, and can make a model appear more certain than it should be.
+
+### Lesson 3: Storage Layers
+
+Separating raw input, parsed records, validation errors, feature rows, and run logs gives you traceability. When a model behaves strangely, you can walk backward from feature row to parsed record to raw evidence.
+
+This layering is also useful for RAG. Raw documents, chunks, metadata, embeddings, and indexing logs are separate artifacts with separate failure modes.
+
+How it breaks: if raw and processed data are mixed together with no run log, you cannot tell whether a row came from the current parser, an old parser, or a manual edit.
+
+### Lesson 4: Schema Evolution
+
+Data producers change. A good pipeline treats schema changes as expected events, not surprises. Some changes are compatible, such as adding optional fields. Others are breaking, such as renaming a required column.
+
+Your parser should fail clearly or handle optional fields deliberately. Either behavior is fine if it is explicit and tested.
+
+How it breaks: silent schema drift can feed wrong columns into the model. The app compiles, the pipeline runs, and the predictions degrade quietly.
+
+### Lesson 5: AI-Ready Ingestion
+
+AI-ready ingestion stores not only content but also the context needed to use content safely. For ML that means features, labels, timestamps, and dataset versions. For RAG that means document IDs, chunks, source metadata, tenant filters, and transformation versions.
+
+The ingestion layer should preserve enough information to reprocess when chunking, redaction, feature definitions, or parsing rules change.
+
+How it breaks: if chunks are created without stable IDs or metadata, citations, deletion, tenant filtering, and eval become much harder later.
+
+### Lesson 6: Worker Reliability
+
+Workers need to behave well under cancellation, retries, bad records, and partial failures. That is why run IDs, checkpoints, unique constraints, and poison-record handling matter.
+
+A reliable worker does not pretend failures will not happen. It records failures, isolates bad input, and makes the next run predictable.
+
+How it breaks: one malformed record stops the entire job forever, or a retry processes half the file twice. Both are pipeline design problems, not model problems.
+
 ## Worked Example: Ingesting Log Files
 
 Source:

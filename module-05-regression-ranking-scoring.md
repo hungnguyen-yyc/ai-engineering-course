@@ -165,6 +165,50 @@ The model estimates elevated risk. Human review is still required.
 
 AI engineering requires honest language because model outputs are probabilistic and context-dependent.
 
+## Deep Dive: Numeric Predictions and Ranked Decisions
+
+Regression and ranking are often more practical than yes/no classification. Many products do not need "is this good?" They need "which item should I look at first?" or "how large is the expected risk?"
+
+### Lesson 1: Regression
+
+Regression predicts a numeric value, but that value does not need to be perfect to be useful. A delivery delay model may be off by an hour and still help prioritize late shipments. A ticket resolution estimate may be noisy and still help forecast workload.
+
+The key question is whether the error is acceptable for the decision. Predicting stock return to the cent is unrealistic. Ranking setups by relative quality may still be useful.
+
+How it breaks: teams sometimes present regression output as exact truth. Treat the output as an estimate, track error, and avoid product language that implies certainty.
+
+### Lesson 2: MAE and RMSE
+
+MAE is easy to explain: average absolute miss. RMSE punishes large misses more because errors are squared before being averaged.
+
+Use MAE when every unit of error hurts roughly the same. Use RMSE when large misses are especially bad. For example, being wrong by 10 hours on a delivery estimate may be much worse than being wrong by 1 hour ten times.
+
+Common misconception: lower metric is always better for the product. A model with slightly worse MAE but much better behavior on high-risk slices may be the better engineering choice.
+
+### Lesson 3: Ranking
+
+Ranking cares about order. If the top 10 items are usually the most useful, the product can improve even when exact scores are not calibrated.
+
+Search, recommendation, triage queues, scanner results, and incident prioritization are often ranking problems. The user usually sees a sorted list, not the raw model objective.
+
+How it breaks: if a score is good for ordering but poorly calibrated, users may misunderstand it as a probability. Label it as a rank score unless you have calibration evidence.
+
+### Lesson 4: Scoring Services
+
+A scoring service is a contract, not just a function that returns a `double`. The response should include enough context to debug and safely use the score.
+
+Include IDs, model version, score, warnings, and optional explanation fields. If a feature is missing or the model version changed, the caller should not have to guess.
+
+How it breaks: naked scores travel through systems without context. Later, no one can tell which model produced the score, which threshold was used, or whether warnings were ignored.
+
+### Lesson 5: Uncertainty Language
+
+Product wording shapes trust. "The model predicts 0.81" is different from "this will happen." Good AI products explain uncertainty without sounding useless.
+
+Use language like "ranked higher," "estimated risk," "based on available features," and "requires review." This is not legal padding. It is accurate engineering communication.
+
+How it breaks: overconfident text causes users to over-automate. Underconfident text causes users to ignore the system. The goal is calibrated language that matches evidence.
+
 ## Worked Example: Ranking Scanner Candidates
 
 Input:

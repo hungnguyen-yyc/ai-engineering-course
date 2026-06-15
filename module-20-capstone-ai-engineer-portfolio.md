@@ -220,6 +220,50 @@ Prefer specific claims:
 Uses hybrid retrieval over technical logs and metadata to produce cited diagnostic answers, with tenant filters, tool allowlists, and approval-gated actions.
 ```
 
+## Deep Dive: Turning the Course Into Portfolio Evidence
+
+The capstone is where individual skills become one coherent proof. The project should make a reviewer believe you can scope, build, evaluate, secure, and explain an AI system.
+
+### Product Problem
+
+Start with a real product problem, not a technology wish. "Use RAG" is not a product problem. "Help engineers diagnose auth failures from logs and runbooks with cited evidence" is a product problem.
+
+The product problem should imply the input data, AI capability, user workflow, risk level, and evaluation method.
+
+How it breaks: a capstone starts with a model or library, then struggles to explain why the system exists.
+
+### Architecture Evidence
+
+Architecture evidence should show boundaries. The reviewer should see ingestion, storage, AI components, API, worker, evaluation, monitoring, and safety controls.
+
+Use text diagrams if needed. Clarity matters more than beautiful drawings.
+
+How it breaks: the project works as a single script, but no one can tell where data enters, where outputs are validated, or how it would be served.
+
+### Evaluation Evidence
+
+Evaluation is the proof that the AI behavior works for the chosen task. The exact evidence depends on the project: metrics for ML, retrieval cases for RAG, schema tests for structured LLM workflows, and trace evals for agents.
+
+Include failure cases. A portfolio project is stronger when it shows refusal, blocked tools, no-answer behavior, and known limitations.
+
+How it breaks: the demo shows one happy path and no evidence that the system handles bad input, missing evidence, or unsafe requests.
+
+### Safety and Production Evidence
+
+Safety evidence shows you understand real-world constraints. Include a threat model, OWASP matrix, data-governance note, guardrails, audit logs, secrets plan, cost controls, rollback, and incident response.
+
+You do not need enterprise-scale infrastructure. You need credible thinking and testable controls.
+
+How it breaks: the project says "for demo only" and skips auth, tenant boundaries, redaction, logs, and rollback. That weakens the AI engineer signal.
+
+### Demo Script and README
+
+The demo should tell a story: problem, architecture, ingestion, successful workflow, safety case, evaluation, telemetry, limitations, and next improvement.
+
+The README should let a reviewer run the project and judge it quickly. Specific claims beat broad claims.
+
+How it breaks: the project is good, but the reviewer cannot tell because the README lacks commands, examples, evidence, and limitations.
+
 ## Assignment: Build the Capstone
 
 Build one portfolio-quality AI engineering project.

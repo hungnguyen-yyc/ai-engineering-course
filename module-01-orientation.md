@@ -361,6 +361,82 @@ Risky or advanced opportunities:
 - Deploying a model without walk-forward validation.
 - Letting an agent take irreversible actions without approval.
 
+## Deep Dive: Building AI Engineering Intuition
+
+This module is the map for the rest of the course. The important idea is not "learn every AI technique." The important idea is "turn ambiguous AI hopes into engineered systems with clear data, clear behavior, clear failure modes, and clear controls."
+
+### Lesson 0: Our Course Goal
+
+The full loop matters because each step creates evidence for the next one. A product problem tells you what outcome matters. The AI task defines what the model or LLM should produce. The dataset makes that task learnable or testable. Evaluation tells you whether the system works well enough for the product. Monitoring tells you whether it keeps working after the real world changes.
+
+Think of this like a .NET service lifecycle. You would not ship an API because one method worked once on your machine. You define the contract, validate inputs, test behavior, log failures, deploy carefully, and watch production. AI engineering adds model behavior and data quality to that same discipline.
+
+How it breaks: teams often start at "train a model" or "call an LLM" before defining the product decision. That creates demos that look smart but cannot be judged, trusted, or improved.
+
+### Lesson 1: What AI Engineering Means
+
+AI engineering sits between backend engineering, data work, and product judgment. You are not only asking "can a model predict this?" You are asking "what should happen when it is uncertain, wrong, stale, expensive, unsafe, or unavailable?"
+
+For a C# developer, the closest analogy is building a service around an unreliable dependency. The model is powerful, but it is still a dependency with latency, cost, versioning, failure cases, and output validation needs.
+
+Common misconception: AI engineering is not just prompt writing or model training. Prompting and training are tools. The job is the whole system that turns model output into useful, safe product behavior.
+
+### Lesson 2: AI, ML, Deep Learning, LLMs, and Agents
+
+The terms form a stack, but real products often combine them. A ticket triage system might use rules for routing, ML for urgency scoring, an LLM for summaries, retrieval for policy grounding, and an agent-like workflow for multi-step investigation.
+
+The practical question is: who chooses the next action? In classic ML, the product usually decides how to use a score. In an LLM feature, the model generates text or structure. In an agent workflow, the model may choose tools or steps under constraints. As model freedom increases, your guardrails, tests, logs, and approval gates must become stricter.
+
+How it breaks: calling something an "agent" can hide risk. A chatbot that can only answer questions is very different from a workflow that can call tools, change records, or trigger notifications.
+
+### Lesson 3: Inputs, Outputs, Features, and Labels
+
+Features are not just "columns in a file." They are promises about what information the model is allowed to know at prediction time. Labels are not just answers. They define what success means.
+
+If the label is poorly chosen, the model can learn the wrong target. If features include future information, the model can look excellent offline and fail immediately in real use. This is why feature and label design is more important than trying many algorithms early.
+
+Worked intuition: if you predict whether a ticket will escalate, `CreatedAt`, `CustomerTierAtCreation`, and initial error code may be safe features. `AssignedEngineerAfterEscalation` is not safe because it happens after the event you are trying to predict.
+
+### Lesson 4: Prediction vs Decision
+
+A prediction describes estimated likelihood. A decision changes the world. Confusing the two is one of the fastest ways to build unsafe AI.
+
+The same score can support different decisions depending on impact. A 70 percent confidence score may be fine for sorting a list, weak for emailing a customer, and unacceptable for placing a live trade.
+
+How it breaks: teams often optimize the model score and forget the action threshold. The result is a model that is "accurate" in a report but too noisy, too risky, or too expensive inside the product.
+
+### Lesson 5: Rules vs Learned Models
+
+Rules express known policy. Models estimate patterns from data. A strong system usually uses both because they solve different problems.
+
+Use a model when the pattern is too complex to hand-code or when ranking matters. Use rules when the behavior must be explicit, auditable, or non-negotiable. For example, a model may rank candidate trades, but a rule should still block trades during known unsafe conditions.
+
+Common misconception: replacing rules with AI is not progress by itself. Often the best design is "model suggests, rules constrain, human approves when impact is high."
+
+### Lesson 6: Feedback Loops
+
+Feedback is how an AI product becomes a learning system instead of a one-time experiment. Every prediction should ideally create a trail: what the model saw, what it predicted, what decision was made, and what happened later.
+
+This does not mean retraining automatically after every event. It means capturing trustworthy evidence so future evaluation, retraining, and debugging are possible.
+
+How it breaks: if the app only stores final decisions and not the original prediction context, you cannot later tell whether the model was wrong, the threshold was wrong, or the user overrode the recommendation.
+
+### Lesson 7: How We Treat Existing ML Code
+
+Existing code can be useful and dangerous at the same time. It can show realistic architecture, but it can also hide the reason behind each choice.
+
+Scratch mode builds intuition. Reference mode prevents reinventing everything. Integration mode turns learning into portfolio-quality work. The skill is knowing which mode you are in.
+
+Rule of thumb: if you cannot explain a concept in a toy version, do not start by modifying the production-shaped version.
+
+### Lesson 8: Example Project Opportunities
+
+Good AI opportunities have a clear input, a clear output, a measurable quality target, and a safe product action. Bad AI opportunities usually start with a vague verb like "optimize," "understand," or "automate" without saying what decision changes.
+
+When choosing examples in this course, prefer tasks where a wrong answer is visible and containable. Ranking scanner candidates, classifying support tickets, or summarizing known documents are good learning surfaces. Irreversible automation without approval is not.
+
+How it breaks: a project can be technically impressive but educationally weak if you cannot measure whether it helped. This course favors measurable, inspectable systems over flashy demos.
+
 ## Worked Example: Turning a Product Goal Into an AI Task
 
 Product goal:

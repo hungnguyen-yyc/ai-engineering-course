@@ -204,6 +204,58 @@ PR-AUC focuses on precision and recall across thresholds. It is often more infor
 
 For this first classifier, report precision and recall clearly. Add AUROC or PR-AUC when your ML.NET trainer and dataset make that practical.
 
+## Deep Dive: Understanding Your First Classifier
+
+A classifier is not just a model that prints `true` or `false`. It is a system for converting historical examples into a score, then converting that score into a product decision. The score, threshold, metric, and error analysis all matter.
+
+### Lesson 1: Binary Classification
+
+Binary classification is useful when the product needs to separate cases into two groups: urgent or not urgent, anomalous or normal, target hit first or stop hit first.
+
+The model usually learns a score, not a moral truth. A score near 0.80 means "this looks more like positive examples than negative examples under the learned pattern." The product still decides what threshold is safe.
+
+How it breaks: if you treat the predicted class as certain, you will over-trust borderline cases. Always keep the underlying score available for evaluation and product logic.
+
+### Lesson 2: Baselines
+
+A baseline keeps you honest. It answers: "What would happen if we did the simplest thing?" If your model cannot beat that, the model is not yet adding value.
+
+For imbalanced data, the baseline can be surprisingly strong by accuracy. If only 2 percent of tickets are urgent, "always not urgent" is 98 percent accurate but useless for finding urgent tickets.
+
+Useful baselines include always-majority-class, simple business rules, or one strong feature threshold. Your model should beat the baseline on the metric that matches the product decision.
+
+### Lesson 3: Model Families and Failure Modes
+
+Model families make different assumptions. Linear models are often strong, simple baselines. Tree-based models can capture feature interactions. Boosted trees can be powerful on tabular data but still need careful evaluation.
+
+The loss function is the training target. It is not always the same as the business target. A model can optimize its training objective and still be wrong for the product if the metric or threshold is poorly chosen.
+
+How it breaks: overfitting looks like excellent training performance and weak validation performance. Underfitting looks weak everywhere. Class imbalance can hide both because a lazy model may still get high accuracy.
+
+### Lesson 4: Train, Validation, and Test Split
+
+The split protects the evaluation from self-deception. Training data teaches the model. Validation data helps make choices. Test data is the locked final check.
+
+The validation set is where you are allowed to compare models, tune thresholds, and adjust features. Every time you use the test set to make a choice, it becomes less like a final exam and more like another training signal.
+
+How it breaks: if you repeatedly tune based on test results, the final score becomes optimistic. In real deployment, the model may perform worse because you accidentally optimized for that one test set.
+
+### Lesson 5: Confusion Matrix
+
+The confusion matrix turns abstract accuracy into concrete mistakes. It asks exactly what happened to positives and negatives.
+
+False positives and false negatives usually have different costs. A false positive urgent ticket may create extra work. A false negative urgent ticket may violate an SLA. In trading, a false positive can cost money, while a false negative can mean missed opportunity.
+
+Practical habit: after every classifier run, inspect at least a few false positives and false negatives. Metrics tell you how many. Examples tell you why.
+
+### Lesson 6: Precision, Recall, AUROC, and PR-AUC
+
+Precision asks whether positive predictions are trustworthy. Recall asks whether real positives are being caught. You often trade one for the other by moving the threshold.
+
+AUROC measures ranking quality across thresholds. It is useful, but it can look better than the product experience when positives are rare. PR-AUC focuses more directly on the positive class, which is often what you care about in rare-event problems.
+
+Common misconception: there is no universally best metric. The right metric depends on what the product does with the prediction and which mistake is more expensive.
+
 ## Worked Example: Urgent Ticket Classifier
 
 Input row:

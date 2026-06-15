@@ -54,10 +54,11 @@ This course assumes learning by examples and repetition.
 Each module follows the same loop:
 
 1. Learn the core idea in plain language.
-2. Walk through examples.
-3. Build a small implementation when appropriate.
-4. Repeat the same idea in a slightly different shape.
-5. Assess understanding with questions, code review, and a mini project.
+2. Read the Deep Dive notes for intuition, misconceptions, and failure modes.
+3. Walk through examples.
+4. Build a small implementation when appropriate.
+5. Repeat the same idea in a slightly different shape.
+6. Assess understanding with questions, code review, and a mini project.
 
 Before starting, use [Module 00: Prerequisite Diagnostic](module-00-prerequisite-diagnostic.md) to identify .NET, data, testing, statistics, vector, and security basics that may need review.
 

@@ -184,6 +184,58 @@ Which tenant or user owns the request?
 
 The test suite should prove unauthorized requests fail and cross-tenant requests cannot access another tenant's prediction context or artifact metadata.
 
+## Deep Dive: Serving Is a Product Boundary
+
+Serving is where model behavior becomes application behavior. The serving layer protects callers from model internals and protects the model from invalid, unsafe, or unauthorized use.
+
+### Lesson 1: Prediction Contract
+
+The prediction contract should be boring and explicit. Requests contain allowed inputs. Responses contain score, label, model version, warnings, and enough metadata for the caller to make a safe decision.
+
+This is like any other API DTO design, except the output is probabilistic and model-versioned. The caller should not need to know how ML.NET stores the model internally.
+
+How it breaks: if the API returns only `true` or `false`, the caller loses score, threshold, model version, and warnings. That makes debugging and product tuning difficult.
+
+### Lesson 2: Validation
+
+Validation protects both the model and the product. Invalid categories, impossible numbers, oversized text, missing IDs, and unauthorized tenant access should be caught before prediction.
+
+Some invalid inputs should fail. Others may map to warnings, such as unknown but allowed categories. The behavior should be deliberate and tested.
+
+How it breaks: sending garbage into a model can produce confident garbage out. Validation failures should not masquerade as meaningful predictions.
+
+### Lesson 3: Model Loading
+
+Model loading should happen deliberately at startup or through a controlled model-provider service. The app should know which artifact and metadata are active.
+
+Readiness should fail if the model cannot load. Health only says the process is alive; readiness says the app can actually serve predictions.
+
+How it breaks: the API starts successfully but the first prediction fails because the artifact path is wrong. That is a readiness bug.
+
+### Lesson 4: Telemetry and Logging
+
+Serving telemetry should make production behavior observable without leaking sensitive input. Log request ID, model version, latency, warning count, status, and safe categories.
+
+For AI systems, logs are also future training and incident evidence. They should be useful enough to investigate failures but careful enough not to expose raw secrets or PII.
+
+How it breaks: logging raw prompts or ticket bodies can create a privacy problem. Logging only "prediction done" creates a debugging problem.
+
+### Lesson 5: Fallback Behavior
+
+Fallbacks must be honest. A fallback score, baseline rule, human-review route, or `503` response should be labeled clearly.
+
+The worst fallback is a fake confident prediction. It preserves the happy path while destroying trust.
+
+How it breaks: an outage returns default "not urgent" with no warning, causing real urgent tickets to be ignored.
+
+### Lesson 6: Health, Readiness, Auth, and Rate Limits
+
+Production-shaped AI endpoints need operational controls. Health, readiness, auth, tenant checks, and rate limits are not optional decoration.
+
+Even in a local lab, fake auth and rate-limit stubs train the right boundary. The model should never be the place where tenant authorization is decided.
+
+How it breaks: a prediction endpoint works for a demo but has no tenant check, so one user can submit or infer another user's context.
+
 ## Worked Example: Ticket Prediction Endpoint
 
 Endpoint:

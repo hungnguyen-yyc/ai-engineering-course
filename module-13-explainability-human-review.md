@@ -118,6 +118,50 @@ Use explanations with:
 
 Do not let an explanation replace evaluation.
 
+## Deep Dive: Making AI Reviewable Without Over-Trusting It
+
+Explainability is about helping humans inspect model behavior. It is not a guarantee that the model is right, fair, causal, or safe.
+
+### Lesson 1: Global vs Local Explanations
+
+Global explanations summarize behavior across many predictions. They help you understand broad model tendencies. Local explanations describe one prediction. They help a reviewer inspect a specific case.
+
+Both are useful, but they answer different questions. Global importance might say failed login count usually matters. Local explanation might say this specific alert was flagged because failed login count was high and IP reputation was unknown.
+
+How it breaks: using a global explanation to justify a specific decision can mislead users. The specific case may depend on different factors.
+
+### Lesson 2: Feature Importance
+
+Feature importance is a debugging clue, not causal proof. A feature can be important because it correlates with something else, because of data bias, or because it captures a proxy.
+
+Importance can also change by slice. A feature that matters for enterprise customers may matter less for free customers.
+
+Common misconception: "important" means "should be used for decisions." Some important features may be sensitive, unstable, leaky, or inappropriate.
+
+### Lesson 3: Explanation DTOs
+
+Structured explanations make the UI, audit log, and tests cleaner. Supporting factors, opposing factors, warnings, model version, and source references should be separate fields.
+
+This also prevents the explanation from becoming a persuasive paragraph that hides uncertainty. A structured DTO can show warnings and opposing evidence next to supporting evidence.
+
+How it breaks: unstructured explanation text is hard to test, hard to filter, and easy for users to over-read.
+
+### Lesson 4: Human Review
+
+Human review is a workflow, not just a person looking at a screen. The workflow needs inputs, explanation, evidence, reviewer decision, notes, timestamp, and model version.
+
+Review is most valuable when the system knows when to ask for it: low confidence, missing data, high impact, safety concern, or requested tool action.
+
+How it breaks: if the AI output is shown without enough evidence or logging, the human becomes a rubber stamp instead of a reviewer.
+
+### Lesson 5: Explanations Are Not Proof
+
+An explanation can be plausible and wrong. An LLM can explain a hallucination. A feature-importance chart can make a biased model look scientific.
+
+Use explanations together with evaluation, source evidence, review logs, safety gates, and monitoring. They support trust, but they do not replace proof.
+
+How it breaks: a user accepts a bad prediction because the explanation sounded confident. Explanations should increase inspectability, not remove skepticism.
+
 ## Worked Example: Scanner Candidate Explanation
 
 Prediction:

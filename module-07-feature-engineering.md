@@ -177,6 +177,58 @@ Leakage risk: window must not include future events
 
 Feature docs make code review and model debugging much easier.
 
+## Deep Dive: Turning Domain Knowledge Into Columns
+
+Feature engineering is not just data cleanup. It is the act of deciding what evidence the model is allowed to see and how that evidence should be represented.
+
+### Lesson 1: Feature Types
+
+Different feature types carry different modeling risks. Numeric values may need scaling. Categories may need encoding. Text may need featurization. Time values usually need to become meaningful parts such as hour, day, recency, or rolling counts.
+
+For a C# developer, think of features as a strongly typed contract. A feature builder should make the same input facts produce the same output columns every time.
+
+How it breaks: if one pipeline writes `Component = auth` and another writes `Component = authentication`, the model sees two categories that may mean the same thing. Consistent transformation matters.
+
+### Lesson 2: Time-Window Features
+
+Time-window features summarize what happened before a prediction. They are powerful because high-density data often has too many events to use one by one.
+
+A safe feature window has a clear anchor time. For each prediction at time `T`, the builder should only read records with timestamps less than or equal to `T`.
+
+How it breaks: using a database query like "count events for the same day" can accidentally include future events later in the day. The query must use the prediction timestamp, not just the calendar date.
+
+### Lesson 3: Missing and Malformed Values
+
+Missingness can be predictive. A missing optional data feed may indicate a system outage, account type, market condition, or integration problem.
+
+Use explicit strategies. If you default to zero, add a `WasMissing` flag when zero could be a real value. If a required field is malformed, route the row to validation errors instead of pretending it is normal.
+
+Common misconception: cleaning data means hiding messiness. In AI engineering, cleaning means making messiness explicit and testable.
+
+### Lesson 4: Categorical and Text Features
+
+Categorical values need stable vocabularies or encoding. Text needs a deliberate representation. Early models can often get value from simple text-derived features like length, word count, presence of an error code, or known keyword flags.
+
+Embeddings are useful later, but they are not a shortcut around understanding the data. A simple `ContainsErrorCode` feature can outperform a vague embedding when the product cares about exact identifiers.
+
+How it breaks: free-form categories can explode into thousands of values because of casing, typos, IDs, or version suffixes. Normalize categories before training.
+
+### Lesson 5: Train-Only Preprocessing State
+
+Any transform that learns from data can leak information if it is fit on the full dataset. Scalers, imputers, encoders, vocabularies, and outlier thresholds must be fit on training data only.
+
+The fitted preprocessing state is part of the model artifact. Serving must use the same state, or production features will not match training features.
+
+How it breaks: if validation data influences normalization statistics, the validation score is no longer honest. If serving recomputes category vocabularies differently, predictions can shift without a code error.
+
+### Lesson 6: Feature Documentation
+
+Feature documentation is how you review and debug model behavior. It should explain definition, source, prediction-time availability, missing behavior, preprocessing state, and leakage risk.
+
+A useful feature note is short but precise. It should let another engineer decide whether the feature is safe without reverse-engineering the code.
+
+How it breaks: undocumented features become folklore. Later, no one knows whether `RecentFailureCount` means 5 minutes, 10 minutes, current user, same tenant, or whole system.
+
 ## Worked Example: Auth Event Features
 
 Raw events:
