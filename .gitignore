@@ -1,0 +1,38 @@
+# Build output
+[Bb]in/
+[Oo]bj/
+
+# .NET and test artifacts
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+coverage/
+
+# User-specific IDE files
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Local app state and logs
+work/answers/
+*.log
+logs/
+
+# Unused frontend libraries from the Razor template
+src/CourseWeb/wwwroot/lib/
+
+# Environment and machine-local configuration
+.env
+.env.*
+appsettings.Local.json
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+*.tmp
+*.temp
+~$*

@@ -1,0 +1,45 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Course Dashboard";
+}
+
+<section class="dashboard-hero">
+    <div>
+        <p class="eyebrow">AI Engineering Course</p>
+        <h1>Course Dashboard</h1>
+    </div>
+    <div class="progress-panel" aria-label="Course progress summary">
+        <div class="progress-number">@Model.OverallProgress%</div>
+        <div class="progress-label">overall worksheet progress</div>
+        <div class="progress-bar-track">
+            <div class="progress-bar-fill" style="width: @Model.OverallProgress%"></div>
+        </div>
+        <div class="progress-meta">@Model.StartedCount started · @Model.CompletedCount complete · @Model.ModuleCount modules</div>
+    </div>
+</section>
+
+<section class="tool-strip" aria-label="Course file locations">
+    <div>
+        <span class="tool-label">Course Root</span>
+        <code>@Model.CourseRoot</code>
+    </div>
+    <a class="button-link" asp-page="/Module" asp-route-id="00">Start Module 00</a>
+</section>
+
+<section class="module-grid" aria-label="Modules">
+    @foreach (var module in Model.Modules)
+    {
+        <a class="module-card" asp-page="/Module" asp-route-id="@module.Number">
+            <div class="module-card-top">
+                <span class="module-number">@module.Number</span>
+                <span class="module-progress">@module.ProgressPercent%</span>
+            </div>
+            <h2>@module.Title</h2>
+            <div class="mini-progress" aria-hidden="true">
+                <span style="width: @module.ProgressPercent%"></span>
+            </div>
+            <p>@module.AnsweredCount of @module.SectionCount worksheet sections answered</p>
+        </a>
+    }
+</section>

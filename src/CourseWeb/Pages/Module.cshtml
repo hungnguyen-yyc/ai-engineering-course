@@ -1,0 +1,118 @@
+@page "/module/{id?}"
+@model ModuleModel
+@{
+    var workspace = Model.Workspace!;
+    ViewData["Title"] = workspace.Module.Title;
+}
+
+<div class="module-shell">
+    <aside class="module-nav" aria-label="Module navigation">
+        <a class="brand-link" asp-page="/Index">AI Engineering</a>
+        <div class="module-nav-list">
+            @foreach (var module in Model.Modules)
+            {
+                var isActive = module.Number == workspace.Module.Number;
+                <a class="module-nav-item @(isActive ? "active" : "")" asp-page="/Module" asp-route-id="@module.Number">
+                    <span>@module.Number</span>
+                    <strong>@module.Title</strong>
+                    <em>@module.ProgressPercent%</em>
+                </a>
+            }
+        </div>
+    </aside>
+
+    <main class="module-main">
+        <header class="module-header">
+            <div>
+                <p class="eyebrow">Module @workspace.Module.Number</p>
+                <h1>@workspace.Module.Title</h1>
+                <p class="module-subtitle">@workspace.Module.AnsweredCount of @workspace.Module.SectionCount worksheet sections answered</p>
+            </div>
+            <div class="module-actions">
+                <a class="button-link secondary" asp-page-handler="Download" asp-route-id="@workspace.Module.Number">Download Answers</a>
+                <a class="button-link" asp-page="/Index">Dashboard</a>
+            </div>
+        </header>
+
+        @if (!string.IsNullOrWhiteSpace(Model.Notice))
+        {
+            <div class="notice" role="status">@Model.Notice at @DateTime.Now.ToString("h:mm tt")</div>
+        }
+
+        <div class="module-progress-row">
+            <div class="progress-bar-track">
+                <div class="progress-bar-fill" style="width: @workspace.Module.ProgressPercent%"></div>
+            </div>
+            <span>@workspace.Module.ProgressPercent%</span>
+        </div>
+
+        <div class="split-workspace">
+            <article class="lesson-surface markdown-body">
+                @Html.Raw(workspace.LessonHtml)
+            </article>
+
+            <section class="answer-surface" aria-label="Worksheet">
+                <form method="post" asp-page-handler="Save" asp-route-id="@workspace.Module.Number">
+                    <div class="answer-toolbar">
+                        <div>
+                            <h2>Worksheet</h2>
+                            @if (workspace.UpdatedAt is not null)
+                            {
+                                <p>Last saved @workspace.UpdatedAt.Value.ToLocalTime().ToString("yyyy-MM-dd h:mm tt")</p>
+                            }
+                            else
+                            {
+                                <p>No saved answers yet</p>
+                            }
+                        </div>
+                        <button class="save-button" type="submit">Save Answers</button>
+                    </div>
+
+                    @foreach (var worksheetSection in workspace.Sections)
+                    {
+                        var answer = workspace.Answers.TryGetValue(worksheetSection.Key, out var value) ? value : "";
+                        <section class="answer-card">
+                            <details open>
+                                <summary>@worksheetSection.Title</summary>
+                                @if (!string.IsNullOrWhiteSpace(worksheetSection.PromptMarkdown))
+                                {
+                                    <div class="prompt markdown-body">
+                                        @Html.Raw(worksheetSection.PromptHtml)
+                                    </div>
+                                }
+                                <label class="answer-label" for="answer-@worksheetSection.Key">Your answer</label>
+                                <textarea id="answer-@worksheetSection.Key" name="answers:@worksheetSection.Key" rows="7">@answer</textarea>
+                            </details>
+                        </section>
+                    }
+
+                    <div class="sticky-save">
+                        <button class="save-button" type="submit">Save Answers</button>
+                    </div>
+                </form>
+            </section>
+        </div>
+
+        <nav class="module-pager" aria-label="Previous and next modules">
+            @if (Model.PreviousModule is not null)
+            {
+                <a class="pager-link" asp-page="/Module" asp-route-id="@Model.PreviousModule.Number">
+                    <span>Previous</span>
+                    <strong>@Model.PreviousModule.Title</strong>
+                </a>
+            }
+            else
+            {
+                <span></span>
+            }
+
+            @if (Model.NextModule is not null)
+            {
+                <a class="pager-link next" asp-page="/Module" asp-route-id="@Model.NextModule.Number">
+                    <span>Next</span>
+                    <strong>@Model.NextModule.Title</strong>
+                </a>
+            }
+        </nav>
+    </main>
+</div>
