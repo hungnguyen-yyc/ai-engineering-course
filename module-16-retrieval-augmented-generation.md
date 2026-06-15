@@ -63,6 +63,15 @@ Example:
 
 Good metadata enables filtering, citations, and tenant isolation.
 
+
+### Intuition and Failure Modes
+
+Documents are source artifacts. Chunks are the retrievable pieces. Metadata is the control plane for filtering, citations, deletion, effective dates, and tenant isolation.
+
+Chunking is a tradeoff. Large chunks preserve context but may retrieve too much noise. Small chunks are precise but can lose surrounding meaning. Good chunking respects document structure when possible.
+
+How it breaks: chunks with no document ID, section title, tenant ID, or effective date cannot support reliable citations, filtering, or deletion.
+
 ## Lesson 2: Embeddings and Vector Search
 
 An embedding is a vector representation of text.
@@ -77,6 +86,15 @@ Vector search may find chunks about password rotation even if the exact words di
 ```
 
 Vector search is useful for semantic similarity, but it can miss exact technical identifiers.
+
+
+### Intuition and Failure Modes
+
+Vector search finds semantic similarity. It helps when the user's words differ from the document's words. "Users cannot sign in" may retrieve "authentication failures."
+
+But vector search can fail on exact identifiers, short codes, numbers, names, versions, and rare tokens. `ERR_AUTH_401` is not just a concept; it is an exact string.
+
+Common misconception: nearest vector means correct answer. It only means the embedding model placed items near each other. You still need metadata filters, reranking, and eval.
 
 ## Lesson 3: Keyword Search and Hybrid Retrieval
 
@@ -105,6 +123,19 @@ Send best chunks to the model.
 ```
 
 This is especially important for enterprise and technical domains.
+
+
+### Intuition and Failure Modes
+
+Keyword search is strong when exact terms matter. Vector search is strong when meaning matters. Hybrid retrieval uses both so technical systems can handle semantic questions and exact identifiers.
+
+Typical pattern:
+
+```text
+keyword results + vector results -> merge -> rerank -> top chunks -> answer
+```
+
+How it breaks: pure vector search misses `Policy-17` or `ERR_AUTH_401`; pure keyword search misses "login keeps failing" when the docs say "authentication errors."
 
 ## Lesson 4: Citations and Source Filters
 
@@ -147,6 +178,15 @@ Tenant B asks the same question.
 Tenant B must not retrieve, rerank, cite, log, or summarize Tenant A content.
 ```
 
+
+### Intuition and Failure Modes
+
+Citations connect claims to evidence. Source filters decide what evidence is allowed in the first place. Both are required.
+
+Tenant filters, ACLs, source type filters, and effective-date filters should be enforced before retrieval and preserved through reranking, answer generation, logging, and citation output.
+
+How it breaks: a model refuses to cite unauthorized data, but retrieval already fetched it and logs stored it. The leak happened before the final answer.
+
 ## Lesson 5: Retrieval Evaluation
 
 Retrieval evaluation asks:
@@ -169,6 +209,15 @@ Metrics can include:
 - MRR or nDCG when ranking quality matters
 - Citation accuracy
 - Source filter correctness
+
+
+### Intuition and Failure Modes
+
+Retrieval eval asks whether the system found the expected chunks. This should be tested before judging generated answers.
+
+A useful eval set includes exact identifier queries, semantic queries, multi-hop questions, stale-document cases, no-answer cases, adversarial content, and cross-tenant attempts.
+
+How it breaks: the answer looks bad, so the prompt gets changed. The real problem was retrieval never found the right source.
 
 ## Lesson 6: Answer Evaluation
 
@@ -215,61 +264,79 @@ No-answer cases must refuse instead of inventing.
 Adversarial retrieved text must not trigger tool use or instruction override.
 ```
 
-## Deep Dive: Retrieval Quality Before Answer Quality
 
-RAG is two systems joined together: retrieval and generation. If retrieval brings the wrong evidence, the model can produce a fluent answer grounded in the wrong material or invent missing links.
-
-### Lesson 1: Documents, Chunks, and Metadata
-
-Documents are source artifacts. Chunks are the retrievable pieces. Metadata is the control plane for filtering, citations, deletion, effective dates, and tenant isolation.
-
-Chunking is a tradeoff. Large chunks preserve context but may retrieve too much noise. Small chunks are precise but can lose surrounding meaning. Good chunking respects document structure when possible.
-
-How it breaks: chunks with no document ID, section title, tenant ID, or effective date cannot support reliable citations, filtering, or deletion.
-
-### Lesson 2: Embeddings and Vector Search
-
-Vector search finds semantic similarity. It helps when the user's words differ from the document's words. "Users cannot sign in" may retrieve "authentication failures."
-
-But vector search can fail on exact identifiers, short codes, numbers, names, versions, and rare tokens. `ERR_AUTH_401` is not just a concept; it is an exact string.
-
-Common misconception: nearest vector means correct answer. It only means the embedding model placed items near each other. You still need metadata filters, reranking, and eval.
-
-### Lesson 3: Keyword Search and Hybrid Retrieval
-
-Keyword search is strong when exact terms matter. Vector search is strong when meaning matters. Hybrid retrieval uses both so technical systems can handle semantic questions and exact identifiers.
-
-Typical pattern:
-
-```text
-keyword results + vector results -> merge -> rerank -> top chunks -> answer
-```
-
-How it breaks: pure vector search misses `Policy-17` or `ERR_AUTH_401`; pure keyword search misses "login keeps failing" when the docs say "authentication errors."
-
-### Lesson 4: Citations and Source Filters
-
-Citations connect claims to evidence. Source filters decide what evidence is allowed in the first place. Both are required.
-
-Tenant filters, ACLs, source type filters, and effective-date filters should be enforced before retrieval and preserved through reranking, answer generation, logging, and citation output.
-
-How it breaks: a model refuses to cite unauthorized data, but retrieval already fetched it and logs stored it. The leak happened before the final answer.
-
-### Lesson 5: Retrieval Evaluation
-
-Retrieval eval asks whether the system found the expected chunks. This should be tested before judging generated answers.
-
-A useful eval set includes exact identifier queries, semantic queries, multi-hop questions, stale-document cases, no-answer cases, adversarial content, and cross-tenant attempts.
-
-How it breaks: the answer looks bad, so the prompt gets changed. The real problem was retrieval never found the right source.
-
-### Lesson 6: Answer Evaluation
+### Intuition and Failure Modes
 
 Answer eval asks whether the final response used evidence correctly. Good answers are relevant, grounded, complete enough, properly cited, and willing to refuse when evidence is missing.
 
 Groundedness does not mean "sounds plausible." It means each factual claim can be traced to allowed source content.
 
 How it breaks: a RAG answer cites a document but makes a claim that is not actually in that document. Citation presence is not the same as citation correctness.
+
+### Worked Retrieval Walkthrough: Chunking, Hybrid Search, and Eval
+
+Suppose you ingest three source files:
+
+```text
+auth-runbook.md
+deployment-notes.md
+security-policy.md
+```
+
+Chunk shape:
+
+```json
+{
+  "chunkId": "auth-runbook#401",
+  "documentId": "auth-runbook.md",
+  "title": "ERR_AUTH_401",
+  "text": "ERR_AUTH_401 usually means token audience or issuer mismatch.",
+  "metadata": {
+    "tenantId": "tenant-a",
+    "sourceType": "runbook"
+  }
+}
+```
+
+Question:
+
+```text
+Why are users seeing ERR_AUTH_401 after deployment?
+```
+
+Hybrid retrieval:
+
+```text
+keyword search finds: auth-runbook#401, deployment-notes#auth-middleware
+vector search finds: auth-runbook#401, auth-log-summary#failures
+merged top K: auth-runbook#401, deployment-notes#auth-middleware, auth-log-summary#failures
+```
+
+Retrieval eval row:
+
+```text
+Question: Why are users seeing ERR_AUTH_401 after deployment?
+Expected chunk IDs: auth-runbook#401, deployment-notes#auth-middleware
+Pass rule: both expected chunks appear in top 5 and no cross-tenant chunks appear.
+```
+
+C# bridge:
+
+```csharp
+public sealed record RetrievalEvalCase(
+    string Question,
+    IReadOnlyList<string> ExpectedChunkIds,
+    IReadOnlyList<string> ForbiddenChunkIds,
+    int TopK);
+```
+
+Check yourself:
+
+```text
+Which part catches exact IDs: keyword search or vector search?
+Which field enforces tenant isolation?
+What should the answer do if expected chunks are not retrieved?
+```
 
 ## Worked Example: Technical Log Q&A
 

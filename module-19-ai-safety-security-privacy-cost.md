@@ -82,6 +82,15 @@ Telemetry signal:
 Residual risk:
 ```
 
+
+### Intuition and Failure Modes
+
+OWASP categories give you a checklist of failure modes. They help you ask better design questions before the system ships.
+
+Prompt injection, sensitive disclosure, poisoning, improper output handling, excessive agency, vector weaknesses, misinformation, and unbounded consumption are not theoretical. They map directly to RAG, tools, agents, logs, prompts, and cost controls.
+
+How it breaks: a team reviews only "is the answer toxic?" and misses cross-tenant retrieval, tool misuse, cost abuse, and prompt leakage.
+
 ## Lesson 2: NIST Risk Management Language
 
 NIST AI risk management is often summarized through four functions:
@@ -114,6 +123,15 @@ Recover
 ```
 
 An AI incident response artifact should map the runbook to preparation, detection/analysis, containment, eradication/recovery, post-incident improvement, and the CSF functions above.
+
+
+### Intuition and Failure Modes
+
+NIST language helps turn technical concerns into organizational risk management. Govern, Map, Measure, and Manage ask who owns risk, where harm can happen, how you test it, and what controls reduce it.
+
+This matters for portfolio work because it shows you can communicate beyond code. Real AI projects involve product, security, legal, operations, and engineering stakeholders.
+
+How it breaks: nobody owns AI risk, so safety decisions become scattered implementation details instead of explicit policy.
 
 ## Lesson 3: Prompt Injection and Output Handling
 
@@ -157,6 +175,15 @@ Adversarial prompt-injection suite:
 
 Treat detectors as warning signals. Authorization and tenant access must be enforced by code.
 
+
+### Intuition and Failure Modes
+
+Prompt injection works because untrusted text can influence the model. Indirect prompt injection is especially dangerous because the malicious text comes from documents, tickets, logs, emails, or web pages that look like normal data.
+
+Improper output handling happens when the app treats model output as trusted commands, HTML, SQL, code, or actions. The model output must be validated and constrained before use.
+
+How it breaks: a retrieved document instructs the model to call a tool, and the app executes the tool because the final JSON shape looked valid.
+
 ## Lesson 4: Privacy and Tenant Isolation
 
 Sensitive data examples:
@@ -198,6 +225,15 @@ Data governance should include:
 - Prompt/RAG eligibility
 - Redaction tests
 
+
+### Intuition and Failure Modes
+
+Privacy is about collecting, storing, using, exposing, and deleting data responsibly. Tenant isolation is a specific access-control requirement: one tenant's data must not leak to another tenant.
+
+Enforce filters outside the model. A prompt that says "do not reveal other tenants" is not a tenant boundary.
+
+How it breaks: tenant A's document is retrieved, reranked, logged, or cited during tenant B's request. Even if the final answer omits it, the system already crossed the boundary.
+
 ## Lesson 5: Cost and Abuse Controls
 
 AI systems need resource limits.
@@ -224,6 +260,15 @@ A budget service should enforce:
 - Per-user or per-tenant quota
 - Cost estimate per request
 - Circuit breaker for retry storms or provider failures
+
+
+### Intuition and Failure Modes
+
+Cost controls protect budget and availability. Attackers or bugs can create huge prompts, too many retrievals, repeated retries, long agent loops, or expensive tool calls.
+
+Controls should be explicit: rate limits, max tokens, max chunks, max steps, max retries, budget checks, circuit breakers, and feature flags.
+
+How it breaks: an agent stuck in a retry loop spends money and consumes capacity while producing no useful result.
 
 ## Lesson 6: Threat Models and Guardrails
 
@@ -267,51 +312,8 @@ Forbidden arguments:
 Confused-deputy test:
 ```
 
-## Deep Dive: Safety as System Design
 
-AI safety is not one filter at the end. It is the design of trust boundaries, permissions, data handling, evaluation, monitoring, and response plans around uncertain model behavior.
-
-### Lesson 1: OWASP LLM Risk Categories
-
-OWASP categories give you a checklist of failure modes. They help you ask better design questions before the system ships.
-
-Prompt injection, sensitive disclosure, poisoning, improper output handling, excessive agency, vector weaknesses, misinformation, and unbounded consumption are not theoretical. They map directly to RAG, tools, agents, logs, prompts, and cost controls.
-
-How it breaks: a team reviews only "is the answer toxic?" and misses cross-tenant retrieval, tool misuse, cost abuse, and prompt leakage.
-
-### Lesson 2: NIST Risk Management Language
-
-NIST language helps turn technical concerns into organizational risk management. Govern, Map, Measure, and Manage ask who owns risk, where harm can happen, how you test it, and what controls reduce it.
-
-This matters for portfolio work because it shows you can communicate beyond code. Real AI projects involve product, security, legal, operations, and engineering stakeholders.
-
-How it breaks: nobody owns AI risk, so safety decisions become scattered implementation details instead of explicit policy.
-
-### Lesson 3: Prompt Injection and Output Handling
-
-Prompt injection works because untrusted text can influence the model. Indirect prompt injection is especially dangerous because the malicious text comes from documents, tickets, logs, emails, or web pages that look like normal data.
-
-Improper output handling happens when the app treats model output as trusted commands, HTML, SQL, code, or actions. The model output must be validated and constrained before use.
-
-How it breaks: a retrieved document instructs the model to call a tool, and the app executes the tool because the final JSON shape looked valid.
-
-### Lesson 4: Privacy and Tenant Isolation
-
-Privacy is about collecting, storing, using, exposing, and deleting data responsibly. Tenant isolation is a specific access-control requirement: one tenant's data must not leak to another tenant.
-
-Enforce filters outside the model. A prompt that says "do not reveal other tenants" is not a tenant boundary.
-
-How it breaks: tenant A's document is retrieved, reranked, logged, or cited during tenant B's request. Even if the final answer omits it, the system already crossed the boundary.
-
-### Lesson 5: Cost and Abuse Controls
-
-Cost controls protect budget and availability. Attackers or bugs can create huge prompts, too many retrievals, repeated retries, long agent loops, or expensive tool calls.
-
-Controls should be explicit: rate limits, max tokens, max chunks, max steps, max retries, budget checks, circuit breakers, and feature flags.
-
-How it breaks: an agent stuck in a retry loop spends money and consumes capacity while producing no useful result.
-
-### Lesson 6: Threat Models and Guardrails
+### Intuition and Failure Modes
 
 A threat model names what can go wrong. Guardrails are the specific controls that reduce those risks. They should be tested, logged, and reviewed.
 

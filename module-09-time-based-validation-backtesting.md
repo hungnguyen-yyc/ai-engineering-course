@@ -53,6 +53,15 @@ Testing includes 2024 examples.
 
 That does not simulate reality. In reality, 2026 was not known in 2024.
 
+
+### Intuition and Failure Modes
+
+Random splits assume examples are exchangeable. Time-dependent examples are often not. Yesterday's market, outage pattern, fraud behavior, or customer activity may differ from next month.
+
+If the model trains on future examples, the evaluation no longer simulates deployment. It simulates a world where you had information you did not really have.
+
+How it breaks: a random split can make a model look stable because the same incident, campaign, market regime, or schema version appears in both train and test.
+
 ## Lesson 2: Event Time
 
 Event time is the timestamp that determines when the information became available.
@@ -67,6 +76,15 @@ Examples:
 | RAG | document effective date or ingestion time |
 
 Do not rely blindly on file modified time or database insert time. Use the timestamp that matches the product decision.
+
+
+### Intuition and Failure Modes
+
+Event time is the timestamp attached to the real-world moment the product would have made a decision. It may differ from ingestion time, file time, or database insert time.
+
+Choose event time based on the product. For a support model, it may be ticket creation. For trading, scan timestamp. For a document assistant, effective date or ingestion time may matter depending on the question.
+
+How it breaks: sorting by database insert time can mix historical backfills with current events, making validation appear chronological when it is not.
 
 ## Lesson 3: Walk-Forward Validation
 
@@ -86,6 +104,15 @@ Test:  May
 ```
 
 This is closer to how the model would be used after deployment.
+
+
+### Intuition and Failure Modes
+
+Walk-forward validation asks the model to repeatedly prove itself on future periods. Each fold trains on the past and evaluates on the next period.
+
+This reveals whether performance is consistent or only good in one lucky window. It also mirrors how a production model is retrained and redeployed over time.
+
+How it breaks: one train/test split may hide seasonal weakness, regime changes, or degradation after a schema change.
 
 ## Lesson 4: Backtesting vs Model Evaluation
 
@@ -117,6 +144,15 @@ Simulated entries, exits, slippage, position sizing, drawdown, and rules.
 
 Do not call a classifier metric a full trading backtest. It is only one piece.
 
+
+### Intuition and Failure Modes
+
+Model evaluation measures prediction quality. Backtesting measures what would have happened if the product used those predictions to act.
+
+In trading, this distinction is huge. A classifier can have decent precision, but a backtest can still fail after slippage, position sizing, transaction costs, stop rules, and drawdown limits.
+
+Common misconception: a target-hit classifier is not a trading strategy by itself. It is an input to a strategy that still needs risk rules and simulation.
+
 ## Lesson 5: Temporal Leakage
 
 Temporal leakage can happen through:
@@ -141,43 +177,8 @@ Safe replacement:
 Average error rate from midnight through 9:30 AM.
 ```
 
-## Deep Dive: Respecting Time
 
-Time-based validation protects you from training on knowledge that would not have existed yet. This is essential in trading, operations, security, customer behavior, and any system where patterns change.
-
-### Lesson 1: Why Random Splits Fail
-
-Random splits assume examples are exchangeable. Time-dependent examples are often not. Yesterday's market, outage pattern, fraud behavior, or customer activity may differ from next month.
-
-If the model trains on future examples, the evaluation no longer simulates deployment. It simulates a world where you had information you did not really have.
-
-How it breaks: a random split can make a model look stable because the same incident, campaign, market regime, or schema version appears in both train and test.
-
-### Lesson 2: Event Time
-
-Event time is the timestamp attached to the real-world moment the product would have made a decision. It may differ from ingestion time, file time, or database insert time.
-
-Choose event time based on the product. For a support model, it may be ticket creation. For trading, scan timestamp. For a document assistant, effective date or ingestion time may matter depending on the question.
-
-How it breaks: sorting by database insert time can mix historical backfills with current events, making validation appear chronological when it is not.
-
-### Lesson 3: Walk-Forward Validation
-
-Walk-forward validation asks the model to repeatedly prove itself on future periods. Each fold trains on the past and evaluates on the next period.
-
-This reveals whether performance is consistent or only good in one lucky window. It also mirrors how a production model is retrained and redeployed over time.
-
-How it breaks: one train/test split may hide seasonal weakness, regime changes, or degradation after a schema change.
-
-### Lesson 4: Backtesting vs Model Evaluation
-
-Model evaluation measures prediction quality. Backtesting measures what would have happened if the product used those predictions to act.
-
-In trading, this distinction is huge. A classifier can have decent precision, but a backtest can still fail after slippage, position sizing, transaction costs, stop rules, and drawdown limits.
-
-Common misconception: a target-hit classifier is not a trading strategy by itself. It is an input to a strategy that still needs risk rules and simulation.
-
-### Lesson 5: Temporal Leakage
+### Intuition and Failure Modes
 
 Temporal leakage can enter through features, labels, preprocessing, splits, and threshold choices. The common pattern is using data from after the decision point while pretending it was known before.
 

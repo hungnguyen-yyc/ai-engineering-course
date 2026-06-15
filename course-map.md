@@ -28,7 +28,7 @@ This is intentionally more rigorous than generic "chat with a PDF" projects. The
 
 Before Module 1, use [Module 00: Prerequisite Diagnostic](module-00-prerequisite-diagnostic.md) as a readiness check. It is not counted as one of the 20 course modules.
 
-Use [Course Assessment Rubric](rubrics/assessment-rubric.md), [Modules 03-20 Short-Answer Key](answer-keys/modules-03-20-short-answer-key.md), [Starter Data](starter-data/README.md), and [Capstone Milestones](milestones/capstone-milestones.md) throughout the course.
+Use [Course Assessment Rubric](rubrics/assessment-rubric.md), [Modules 03-20 Short-Answer Key](answer-keys/modules-03-20-short-answer-key.md), [Starter Data](starter-data/README.md), [Module Starter Shapes and Expected Outputs](starter-guides/module-starter-shapes.md), and [Capstone Milestones](milestones/capstone-milestones.md) throughout the course.
 
 ## Coding Default
 
@@ -80,7 +80,7 @@ Suggested module workload should be tracked as four buckets:
 
 | Bucket | What It Includes |
 |---|---|
-| Reading | Lessons, Deep Dive notes, worked examples, and review notes |
+| Reading | Lessons, intuition and failure-mode notes, worked examples, and review notes |
 | Build | Implementation, data preparation, and configuration |
 | Verify | Tests, evals, and local run evidence |
 | Report | Short written explanation, tradeoffs, risks, and next steps |

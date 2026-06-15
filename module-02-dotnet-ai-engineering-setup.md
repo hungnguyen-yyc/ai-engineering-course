@@ -1,4 +1,5 @@
-﻿# Module 02: .NET AI Engineering Setup
+# Module 02: .NET AI Engineering Setup
+
 
 ## Goal
 
@@ -16,6 +17,7 @@ By the end of this module, you should be able to explain where different AI engi
 - Logging and telemetry
 
 This module is not about training a model yet. It is about building the engineering skeleton that future modules will stand on.
+
 
 ## Why This Module Matters
 
@@ -47,6 +49,7 @@ clear project boundaries
 
 The model is only one part of an AI system. The engineering around the model is what makes it reliable.
 
+
 ## Module Plan
 
 We will build a small .NET learning solution called `AiCourse`.
@@ -76,6 +79,7 @@ AiCourse/
 
 For Module 2, the required build is small on purpose. The point is to understand the skeleton before adding ML, RAG, agents, or Aspire orchestration.
 
+
 ## Lesson 1: The AI Engineering Project Boundary
 
 A good .NET AI system separates responsibilities.
@@ -101,6 +105,15 @@ Tests verify logic.
 ```
 
 If logic cannot be tested without running the whole app, it probably belongs somewhere else.
+
+
+### Intuition and Failure Modes
+
+The boundary answers a simple question: where does AI behavior end and ordinary software begin? DTOs, interfaces, validators, repositories, and application services help keep that boundary visible.
+
+For example, an AI summarizer should not be a random prompt inside `Program.cs`. It should have a request DTO, a service interface, an implementation, validation, tests, logging, and a clear response shape. That lets you swap a fake client for a real model later without changing the whole app.
+
+How it breaks: if the prompt, file parsing, model call, and console output are tangled together, every future change becomes risky. You cannot test failure cases cheaply, and you cannot tell whether a bug came from data parsing, prompt design, model output, or display logic.
 
 ## Lesson 2: Console App vs API vs Worker Service
 
@@ -173,6 +186,15 @@ Best for:
 - Proving API services handle bad input
 - Proving safety gates block unsafe actions
 
+
+### Intuition and Failure Modes
+
+Project type is a product behavior decision. A console app is good for a local one-shot run. An API is good when other systems need request/response predictions. A worker is good when work happens on a schedule or queue. A class library holds reusable logic. A test project protects behavior.
+
+The same AI capability may move through several shapes. You might prototype a classifier in a console app, move the training pipeline into a worker, serve predictions through an API, and keep shared DTOs in a class library.
+
+Common misconception: the first project type is not destiny. The important habit is separating reusable logic from the host so the host can change later.
+
 ## Lesson 3: Dependency Injection
 
 Dependency injection, or DI, is how .NET apps assemble services without hard-coding everything together.
@@ -203,6 +225,15 @@ Why AI engineers care:
 - Add logging consistently
 - Add configuration without rewriting constructors
 - Keep LLM calls behind safe interfaces
+
+
+### Intuition and Failure Modes
+
+Dependency injection lets your services declare what they need instead of constructing everything directly. For AI engineering, this is especially useful because model clients, vector stores, clocks, file systems, and configuration often need fake versions in tests.
+
+Example: `TicketSummarizer` depends on `IChatClient`. In tests, you register a fake deterministic client. In development, you register a local or hosted provider. The summarizer code does not need to know which one it received.
+
+How it breaks: if a service creates its own HTTP client, reads secrets directly, or calls the live model from inside business logic, tests become slow, expensive, flaky, and hard to isolate.
 
 ## Lesson 4: Configuration
 
@@ -249,6 +280,15 @@ public sealed class AiCourseOptions
 }
 ```
 
+
+### Intuition and Failure Modes
+
+Configuration separates code from environment-specific values. Paths, model names, thresholds, feature flags, batch sizes, and provider endpoints should be configurable because they change more often than the code should.
+
+Secrets are not ordinary configuration. They should come from user secrets, environment variables, a vault, or deployment configuration, not committed files.
+
+How it breaks: hard-coded paths make the project work only on one machine. Hard-coded thresholds make experiments hard to compare. Committed secrets create security incidents.
+
 ## Lesson 5: Logging and Telemetry
 
 AI systems need logs because failures are often subtle.
@@ -279,6 +319,15 @@ logger.LogInformation("Done parsing records");
 ```
 
 The first log is searchable and measurable. The second is vague.
+
+
+### Intuition and Failure Modes
+
+Logs should explain what happened without leaking sensitive data. In AI systems, useful logs include dataset version, model version, request ID, threshold used, validation warnings, latency, cost, and refusal reason.
+
+Good logging is structured. Instead of `"AI worked"`, log fields like `TicketId`, `ModelVersion`, `ElapsedMs`, `WarningCount`, and `Decision`. This makes later debugging and monitoring possible.
+
+How it breaks: if logs contain raw prompts, PII, API keys, or tenant data, observability becomes a privacy and security risk. If logs are vague, incidents become guesswork.
 
 ## Lesson 6: Testing AI/Data Code
 
@@ -314,6 +363,15 @@ Better test mindset:
 ```text
 The system validates input, produces a typed result, logs model version, and handles failure safely.
 ```
+
+
+### Intuition and Failure Modes
+
+Not every AI behavior is deterministic, but much of the surrounding system can be. You can test parsers, feature builders, validators, prompt builders, schema parsing, thresholds, safety gates, and fake model responses.
+
+The goal is not to pretend a fake client proves real model quality. The goal is to prove your software boundary behaves correctly before spending time or money on live model calls.
+
+How it breaks: if the first test requires a real provider, network access, and a secret key, developers stop running tests. That is how small AI demos quietly become fragile systems.
 
 ## Lesson 7: Microsoft.Extensions.AI
 
@@ -359,6 +417,15 @@ public interface IAiSummaryClient
 
 Later, this can wrap `IChatClient`. For now, it teaches the boundary.
 
+
+### Intuition and Failure Modes
+
+The important idea is provider abstraction. Your application should depend on stable concepts like chat clients or embedding generators, not on provider-specific code spread through business logic.
+
+This is similar to depending on `ILogger<T>` instead of one logging vendor directly. The abstraction does not remove all provider differences, but it gives your code a cleaner boundary.
+
+Common misconception: an abstraction does not make model behavior identical across providers. You still need tests, validation, and versioned expectations.
+
 ## Lesson 8: .NET Aspire Awareness
 
 .NET Aspire helps orchestrate distributed apps.
@@ -393,6 +460,15 @@ For Module 2, just identify where Aspire would fit later:
 AiCourse.AppHost will eventually orchestrate Api, Worker, database, and vector store.
 ```
 
+
+### Intuition and Failure Modes
+
+Aspire becomes useful when the app grows beyond one process. A realistic AI system may include an API, worker, database, vector store, cache, telemetry, and model provider configuration.
+
+You do not need Aspire on day one to understand AI concepts. But knowing where it fits prevents you from designing everything as disconnected console scripts.
+
+How it breaks: when infrastructure is not described anywhere, local setup becomes tribal knowledge. New developers cannot run the system, and production behavior drifts away from development behavior.
+
 ## Lesson 9: Reproducible Local Runs
 
 An AI engineering project should be runnable by a future version of you.
@@ -422,75 +498,8 @@ dotnet test
 dotnet run --project src/AiCourse.Console
 ```
 
-## Deep Dive: Why This Setup Matters
 
-This module is not busywork before the "real AI." It creates the engineering boundary that lets AI work become testable, replaceable, observable, and safe. Later modules will add classifiers, retrieval, LLMs, tools, and agents. Those pieces need somewhere disciplined to live.
-
-### Lesson 1: The AI Engineering Project Boundary
-
-The boundary answers a simple question: where does AI behavior end and ordinary software begin? DTOs, interfaces, validators, repositories, and application services help keep that boundary visible.
-
-For example, an AI summarizer should not be a random prompt inside `Program.cs`. It should have a request DTO, a service interface, an implementation, validation, tests, logging, and a clear response shape. That lets you swap a fake client for a real model later without changing the whole app.
-
-How it breaks: if the prompt, file parsing, model call, and console output are tangled together, every future change becomes risky. You cannot test failure cases cheaply, and you cannot tell whether a bug came from data parsing, prompt design, model output, or display logic.
-
-### Lesson 2: Console App vs API vs Worker Service
-
-Project type is a product behavior decision. A console app is good for a local one-shot run. An API is good when other systems need request/response predictions. A worker is good when work happens on a schedule or queue. A class library holds reusable logic. A test project protects behavior.
-
-The same AI capability may move through several shapes. You might prototype a classifier in a console app, move the training pipeline into a worker, serve predictions through an API, and keep shared DTOs in a class library.
-
-Common misconception: the first project type is not destiny. The important habit is separating reusable logic from the host so the host can change later.
-
-### Lesson 3: Dependency Injection
-
-Dependency injection lets your services declare what they need instead of constructing everything directly. For AI engineering, this is especially useful because model clients, vector stores, clocks, file systems, and configuration often need fake versions in tests.
-
-Example: `TicketSummarizer` depends on `IChatClient`. In tests, you register a fake deterministic client. In development, you register a local or hosted provider. The summarizer code does not need to know which one it received.
-
-How it breaks: if a service creates its own HTTP client, reads secrets directly, or calls the live model from inside business logic, tests become slow, expensive, flaky, and hard to isolate.
-
-### Lesson 4: Configuration
-
-Configuration separates code from environment-specific values. Paths, model names, thresholds, feature flags, batch sizes, and provider endpoints should be configurable because they change more often than the code should.
-
-Secrets are not ordinary configuration. They should come from user secrets, environment variables, a vault, or deployment configuration, not committed files.
-
-How it breaks: hard-coded paths make the project work only on one machine. Hard-coded thresholds make experiments hard to compare. Committed secrets create security incidents.
-
-### Lesson 5: Logging and Telemetry
-
-Logs should explain what happened without leaking sensitive data. In AI systems, useful logs include dataset version, model version, request ID, threshold used, validation warnings, latency, cost, and refusal reason.
-
-Good logging is structured. Instead of `"AI worked"`, log fields like `TicketId`, `ModelVersion`, `ElapsedMs`, `WarningCount`, and `Decision`. This makes later debugging and monitoring possible.
-
-How it breaks: if logs contain raw prompts, PII, API keys, or tenant data, observability becomes a privacy and security risk. If logs are vague, incidents become guesswork.
-
-### Lesson 6: Testing AI/Data Code
-
-Not every AI behavior is deterministic, but much of the surrounding system can be. You can test parsers, feature builders, validators, prompt builders, schema parsing, thresholds, safety gates, and fake model responses.
-
-The goal is not to pretend a fake client proves real model quality. The goal is to prove your software boundary behaves correctly before spending time or money on live model calls.
-
-How it breaks: if the first test requires a real provider, network access, and a secret key, developers stop running tests. That is how small AI demos quietly become fragile systems.
-
-### Lesson 7: Microsoft.Extensions.AI
-
-The important idea is provider abstraction. Your application should depend on stable concepts like chat clients or embedding generators, not on provider-specific code spread through business logic.
-
-This is similar to depending on `ILogger<T>` instead of one logging vendor directly. The abstraction does not remove all provider differences, but it gives your code a cleaner boundary.
-
-Common misconception: an abstraction does not make model behavior identical across providers. You still need tests, validation, and versioned expectations.
-
-### Lesson 8: .NET Aspire Awareness
-
-Aspire becomes useful when the app grows beyond one process. A realistic AI system may include an API, worker, database, vector store, cache, telemetry, and model provider configuration.
-
-You do not need Aspire on day one to understand AI concepts. But knowing where it fits prevents you from designing everything as disconnected console scripts.
-
-How it breaks: when infrastructure is not described anywhere, local setup becomes tribal knowledge. New developers cannot run the system, and production behavior drifts away from development behavior.
-
-### Lesson 9: Reproducible Local Runs
+### Intuition and Failure Modes
 
 A reproducible run is a trust contract. It means another person can clone the repo, run documented commands, and see the same kind of behavior without private machine state.
 
@@ -576,6 +585,7 @@ dotnet add tests\AiCourse.Tests\AiCourse.Tests.csproj reference src\AiCourse.Cor
 
 Packages may be needed for hosting, options, logging, and configuration depending on the project template and target framework. Add them deliberately and document why each package exists.
 
+
 ## Assessment
 
 You pass Module 2 when you can:
@@ -590,6 +600,7 @@ You pass Module 2 when you can:
 - Explain what `Microsoft.Extensions.AI` is for conceptually
 - Explain where Aspire fits later
 - Run build and tests successfully
+
 
 ## Multiple-Choice Assessment
 
@@ -735,6 +746,7 @@ B. Logs help diagnose data, service, safety, and runtime behavior
 C. Logs replace model evaluation
 D. Logs guarantee predictions are correct
 
+
 ## Short-Answer Assessment
 
 Answer these after the multiple-choice section:
@@ -747,6 +759,7 @@ Answer these after the multiple-choice section:
 6. What should a readiness service check before running AI work?
 7. Where would Aspire fit once we add API, worker, database, and vector store?
 8. What would make this setup portfolio-quality instead of just a toy?
+
 
 ## Pass Criteria
 
@@ -762,6 +775,7 @@ Strong pass:
 - Multiple choice: at least 18/20
 - Coding assignment has clean names, tests, logging, and safe defaults
 - You can explain how the skeleton evolves into API, Worker, RAG, and Aspire modules later
+
 
 ## Repetition Drill
 

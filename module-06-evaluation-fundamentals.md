@@ -46,6 +46,15 @@ Start with the product decision:
 
 Metrics are not magic numbers. They are tools for asking whether the AI behavior supports the product safely.
 
+
+### Intuition and Failure Modes
+
+Start by naming the decision. Are you sorting a dashboard, alerting a human, blocking a transaction, placing a trade, or answering from documents? The risk level determines the metric focus.
+
+Metrics are tools, not trophies. A high score on the wrong metric can create a bad product. For example, high accuracy is not helpful if all urgent tickets are missed.
+
+Practical habit: write the product decision and the cost of each error before choosing metrics.
+
 ## Lesson 2: Threshold Tuning
 
 A classifier score becomes a decision through a threshold.
@@ -83,6 +92,15 @@ Validation data: choose threshold and compare variants
 Locked test data: final report after choices are made
 ```
 
+
+### Intuition and Failure Modes
+
+Thresholds convert scores into actions. Lower thresholds catch more positives but create more false alarms. Higher thresholds reduce false alarms but miss more positives.
+
+Use validation data to choose thresholds because threshold choice is a design decision. Keep the locked test set for the final report after choices are made.
+
+How it breaks: if you tune thresholds on the test set, the test result becomes optimistic. The model may disappoint when it sees new data.
+
 ## Lesson 3: Cost of Mistakes
 
 False positives and false negatives do not cost the same in every product.
@@ -110,6 +128,15 @@ False negative: real attack is ignored.
 
 Before choosing a metric, write down what each error costs.
 
+
+### Intuition and Failure Modes
+
+False positives and false negatives are product events. Their cost depends on the workflow.
+
+In a low-risk dashboard, a false positive may only waste attention. In a live trading workflow, a false positive may trigger financial risk. In security, a false negative may let an attack continue.
+
+Useful exercise: for every model, write "a false positive causes..." and "a false negative causes..." in plain language. That usually clarifies the metric.
+
 ## Lesson 4: Calibration Intuition
 
 Calibration asks whether scores mean what they appear to mean.
@@ -125,6 +152,15 @@ The model often says 0.90, but only half of those cases are positive.
 That model might still rank well, but its scores should not be described as probabilities without care.
 
 Brier score is one way to measure probability calibration for binary predictions. You do not need to optimize it in this first evaluation module, but you should know why calibrated scores matter before showing probability-like numbers to users.
+
+
+### Intuition and Failure Modes
+
+Calibration asks whether scores behave like probabilities. If a system says 0.80, that should mean roughly 80 out of 100 similar cases are positive.
+
+A model can rank well but be poorly calibrated. That means high scores are useful for ordering, but not safe to describe as literal probabilities.
+
+How it breaks: users treat an uncalibrated 0.90 as "90 percent guaranteed." If calibration is not measured, prefer language like "high model score" instead of "90 percent chance."
 
 ## Lesson 5: Metric Stability
 
@@ -145,6 +181,15 @@ When possible, report:
 - Whether metrics are stable enough to trust
 
 For mature projects, use confidence intervals or bootstrap ranges to show uncertainty around metrics.
+
+
+### Intuition and Failure Modes
+
+Metrics need enough examples to be meaningful. A recall score based on 5 positives is fragile. One different example can change the story.
+
+Always report support counts with metrics. If slice sizes are small, say so. A humble metric report is better than a confident but unstable claim.
+
+How it breaks: a team celebrates a 100 percent score on a tiny slice, ships the model, and later learns the slice had only three examples.
 
 ## Lesson 6: LLM, RAG, and Agent Eval Preview
 
@@ -180,57 +225,79 @@ The habit is the same:
 Define expected behavior before trusting the system.
 ```
 
-## Deep Dive: Evaluation as Product Evidence
 
-Evaluation is the bridge between model behavior and product trust. A model score by itself is not evidence. Evidence comes from a defined dataset, chosen metrics, thresholds, slice checks, and examples of mistakes.
-
-### Lesson 1: Metrics Follow Decisions
-
-Start by naming the decision. Are you sorting a dashboard, alerting a human, blocking a transaction, placing a trade, or answering from documents? The risk level determines the metric focus.
-
-Metrics are tools, not trophies. A high score on the wrong metric can create a bad product. For example, high accuracy is not helpful if all urgent tickets are missed.
-
-Practical habit: write the product decision and the cost of each error before choosing metrics.
-
-### Lesson 2: Threshold Tuning
-
-Thresholds convert scores into actions. Lower thresholds catch more positives but create more false alarms. Higher thresholds reduce false alarms but miss more positives.
-
-Use validation data to choose thresholds because threshold choice is a design decision. Keep the locked test set for the final report after choices are made.
-
-How it breaks: if you tune thresholds on the test set, the test result becomes optimistic. The model may disappoint when it sees new data.
-
-### Lesson 3: Cost of Mistakes
-
-False positives and false negatives are product events. Their cost depends on the workflow.
-
-In a low-risk dashboard, a false positive may only waste attention. In a live trading workflow, a false positive may trigger financial risk. In security, a false negative may let an attack continue.
-
-Useful exercise: for every model, write "a false positive causes..." and "a false negative causes..." in plain language. That usually clarifies the metric.
-
-### Lesson 4: Calibration Intuition
-
-Calibration asks whether scores behave like probabilities. If a system says 0.80, that should mean roughly 80 out of 100 similar cases are positive.
-
-A model can rank well but be poorly calibrated. That means high scores are useful for ordering, but not safe to describe as literal probabilities.
-
-How it breaks: users treat an uncalibrated 0.90 as "90 percent guaranteed." If calibration is not measured, prefer language like "high model score" instead of "90 percent chance."
-
-### Lesson 5: Metric Stability
-
-Metrics need enough examples to be meaningful. A recall score based on 5 positives is fragile. One different example can change the story.
-
-Always report support counts with metrics. If slice sizes are small, say so. A humble metric report is better than a confident but unstable claim.
-
-How it breaks: a team celebrates a 100 percent score on a tiny slice, ships the model, and later learns the slice had only three examples.
-
-### Lesson 6: LLM, RAG, and Agent Eval Preview
+### Intuition and Failure Modes
 
 Generative systems still need expected behavior. The format changes, but the habit does not. You define inputs, expected claims, forbidden claims, sources, refusal behavior, tool restrictions, and pass/fail rules.
 
 For RAG, evaluation asks whether the right evidence was retrieved and whether the final answer stayed grounded. For agents, evaluation asks whether the workflow chose safe tools, stopped appropriately, and produced a trace.
 
 Common misconception: subjective outputs cannot be evaluated. They can, but you need clear rubrics, examples, and repeatable checks.
+
+### Worked Threshold Walkthrough
+
+Suppose validation data has 10 examples sorted by model score.
+
+| Item | Score | Actually urgent |
+|---|---:|---|
+| A | 0.95 | yes |
+| B | 0.88 | no |
+| C | 0.81 | yes |
+| D | 0.74 | yes |
+| E | 0.68 | no |
+| F | 0.61 | yes |
+| G | 0.55 | no |
+| H | 0.40 | no |
+| I | 0.30 | yes |
+| J | 0.10 | no |
+
+At threshold `0.80`, predicted positives are A, B, C.
+
+```text
+TP = 2
+FP = 1
+FN = 3
+Precision = 2 / 3 = 0.67
+Recall = 2 / 5 = 0.40
+```
+
+At threshold `0.60`, predicted positives are A, B, C, D, E, F.
+
+```text
+TP = 4
+FP = 2
+FN = 1
+Precision = 4 / 6 = 0.67
+Recall = 4 / 5 = 0.80
+```
+
+Visual intuition:
+
+```text
+higher threshold -> fewer alerts -> usually higher precision, lower recall
+lower threshold  -> more alerts  -> usually higher recall, lower precision
+```
+
+C# bridge:
+
+```csharp
+public sealed record ThresholdReportRow(
+    double Threshold,
+    int TruePositive,
+    int FalsePositive,
+    int FalseNegative,
+    double Precision,
+    double Recall,
+    string RecommendedWorkflow);
+```
+
+Check yourself:
+
+```text
+Which threshold would you choose for a low-risk dashboard?
+Which threshold would you choose before an automated action?
+Why should these choices use validation data instead of locked test data?
+```
 
 ## Worked Example: Three Thresholds
 

@@ -67,6 +67,15 @@ Notes
 
 The goal is not to build a giant platform. The goal is to stop losing the evidence behind model decisions.
 
+
+### Intuition and Failure Modes
+
+An experiment run is a recorded attempt, not just a model file. It captures data, features, split, trainer, parameters, code version, metrics, and notes.
+
+The point is not bureaucracy. The point is being able to compare runs honestly later.
+
+How it breaks: "final-v3-better.zip" tells you nothing about why it was better, which data it used, or whether it is safe to serve.
+
 ## Lesson 2: Dataset and Feature Versions
 
 Model quality depends on:
@@ -99,6 +108,15 @@ Locked test: used once for final reporting
 
 If you use the locked test set repeatedly to make decisions, it stops being an honest final check.
 
+
+### Intuition and Failure Modes
+
+Data changes can change metrics even when the model code does not. Feature changes can improve one group and hurt another. Split changes can make old results incomparable.
+
+Versioning lets you separate "the model improved" from "the evaluation changed." Both can be true, but they mean different things.
+
+How it breaks: a model looks worse after adding harder examples. Without dataset notes, someone may revert a genuinely better, more honest dataset.
+
 ## Lesson 3: Slice Metrics
 
 Overall metrics can hide failures.
@@ -125,6 +143,15 @@ Common slices:
 - Market regime
 - Document source
 
+
+### Intuition and Failure Modes
+
+Overall metrics are averages. Averages can hide harm. Slice metrics ask whether the model works across important groups, categories, time periods, and missing-data cases.
+
+Choose slices based on product risk and data meaning, not just convenience. Customer tier, component, market regime, tenant, source type, and missing flags are common starting points.
+
+How it breaks: the overall model improves while a high-value or high-risk slice gets worse. The product impact may be negative even though the headline metric increased.
+
 ## Lesson 4: Error Analysis
 
 Error analysis means reading mistakes on purpose.
@@ -139,6 +166,15 @@ For each error, ask:
 - Would a rule or human review gate help?
 
 Error analysis often produces better features, better labels, or safer product rules.
+
+
+### Intuition and Failure Modes
+
+Error analysis is reading mistakes with intent. Metrics tell you where to look; examples tell you what to change.
+
+Mistakes can reveal bad labels, missing features, malformed inputs, weak thresholds, rare categories, or cases that should be routed to human review.
+
+Common misconception: error analysis is manual and therefore unscientific. It is actually how you generate better hypotheses for the next experiment.
 
 ## Lesson 5: Regression Checks
 
@@ -155,43 +191,8 @@ Did known examples break?
 
 Later, the same habit applies to LLM prompts, RAG retrieval, and agent tools.
 
-## Deep Dive: Improving Without Guessing
 
-Experiment tracking turns model improvement into evidence instead of memory. Every run should tell a small story: what changed, what improved, what got worse, and whether the change is worth keeping.
-
-### Lesson 1: Experiment Runs
-
-An experiment run is a recorded attempt, not just a model file. It captures data, features, split, trainer, parameters, code version, metrics, and notes.
-
-The point is not bureaucracy. The point is being able to compare runs honestly later.
-
-How it breaks: "final-v3-better.zip" tells you nothing about why it was better, which data it used, or whether it is safe to serve.
-
-### Lesson 2: Dataset and Feature Versions
-
-Data changes can change metrics even when the model code does not. Feature changes can improve one group and hurt another. Split changes can make old results incomparable.
-
-Versioning lets you separate "the model improved" from "the evaluation changed." Both can be true, but they mean different things.
-
-How it breaks: a model looks worse after adding harder examples. Without dataset notes, someone may revert a genuinely better, more honest dataset.
-
-### Lesson 3: Slice Metrics
-
-Overall metrics are averages. Averages can hide harm. Slice metrics ask whether the model works across important groups, categories, time periods, and missing-data cases.
-
-Choose slices based on product risk and data meaning, not just convenience. Customer tier, component, market regime, tenant, source type, and missing flags are common starting points.
-
-How it breaks: the overall model improves while a high-value or high-risk slice gets worse. The product impact may be negative even though the headline metric increased.
-
-### Lesson 4: Error Analysis
-
-Error analysis is reading mistakes with intent. Metrics tell you where to look; examples tell you what to change.
-
-Mistakes can reveal bad labels, missing features, malformed inputs, weak thresholds, rare categories, or cases that should be routed to human review.
-
-Common misconception: error analysis is manual and therefore unscientific. It is actually how you generate better hypotheses for the next experiment.
-
-### Lesson 5: Regression Checks
+### Intuition and Failure Modes
 
 Regression checks protect known-good behavior. They ask whether a new model, prompt, retriever, or workflow broke something important.
 

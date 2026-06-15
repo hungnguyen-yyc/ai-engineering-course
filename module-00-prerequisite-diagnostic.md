@@ -47,7 +47,7 @@ Score each item from 0 to 3.
 | Security | I know what secrets, PII, authorization, and audit logs mean |
 | Git | I can commit changes and inspect diffs |
 
-## Deep Dive: How To Use This Diagnostic
+## How To Use This Diagnostic
 
 This diagnostic is not asking whether you are already good at AI. It is asking whether the surrounding engineering skills are strong enough that AI concepts will not be buried under tooling friction.
 

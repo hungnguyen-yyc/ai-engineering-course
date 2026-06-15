@@ -54,7 +54,7 @@ This course assumes learning by examples and repetition.
 Each module follows the same loop:
 
 1. Learn the core idea in plain language.
-2. Read the Deep Dive notes for intuition, misconceptions, and failure modes.
+2. Read the intuition and failure-mode notes inside each lesson.
 3. Walk through examples.
 4. Build a small implementation when appropriate.
 5. Repeat the same idea in a slightly different shape.
@@ -63,6 +63,8 @@ Each module follows the same loop:
 Before starting, use [Module 00: Prerequisite Diagnostic](module-00-prerequisite-diagnostic.md) to identify .NET, data, testing, statistics, vector, and security basics that may need review.
 
 Use [Course Assessment Rubric](rubrics/assessment-rubric.md) to keep module scoring consistent. For data-heavy modules, use the synthetic fixtures in [Starter Data](starter-data/README.md) unless a module asks for a different domain.
+
+Use [Module Starter Shapes and Expected Outputs](starter-guides/module-starter-shapes.md) when an assignment feels too open-ended or you need a concrete artifact target.
 
 Use [Modules 03-20 Short-Answer Key](answer-keys/modules-03-20-short-answer-key.md) as a reviewer aid after attempting the assessments.
 

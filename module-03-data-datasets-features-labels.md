@@ -91,6 +91,15 @@ Label:
 EscalatedWithin24h
 ```
 
+
+### Intuition and Failure Modes
+
+One row should mean one prediction opportunity. That sounds simple, but it is one of the most important design choices in ML. If one row sometimes means one ticket, sometimes one message, and sometimes one customer, the model is learning from mixed meanings.
+
+Features are the allowed inputs. Labels are the answer you want to learn. The label should usually happen after the prediction time. The features should happen at or before prediction time.
+
+Worked intuition: for ticket urgency, the row might be "ticket at creation time." The features are the fields known when the ticket arrives. The label is whether it escalated within 24 hours. That gives the model a fair historical question.
+
 ## Lesson 2: Messy Enterprise Data
 
 Enterprise data often arrives in shapes like:
@@ -132,6 +141,15 @@ Line 121: invalid attempts value "five"
 
 Bad data is not an exception to AI engineering. Bad data is normal input.
 
+
+### Intuition and Failure Modes
+
+Real data is not shaped for ML. Logs contain text, missing values, changing formats, duplicates, time zone problems, inconsistent IDs, and occasional nonsense. A good parser turns this mess into typed records and records what it rejected.
+
+Do not hide parse errors. Store enough information to debug them: source file, line number, reason, and a safe excerpt or hash. Bad rows are evidence about your data pipeline.
+
+How it breaks: if the parser silently drops invalid rows, your dataset may become biased. For example, if the most severe incidents produce malformed logs, dropping them makes the model learn from only easy cases.
+
 ## Lesson 3: Point-in-Time Availability
 
 A feature is safe only if it is available at prediction time.
@@ -165,6 +183,15 @@ Highest price over the next 10 trading days.
 ```
 
 If a field answers the question you are trying to predict, it is probably a label or a future-derived evaluation field, not a feature.
+
+
+### Intuition and Failure Modes
+
+Point-in-time availability is the rule that a feature must exist at the moment the prediction is made. It protects you from using future knowledge by accident.
+
+The most dangerous leakage often looks harmless. Fields like `ResolvedAt`, `EscalationTimestamp`, `FinalStatus`, `AssignedAfterEscalation`, or `HighestPriceNext10Days` may sit in the same export as safe fields, but they were not known when the prediction would have been made.
+
+Testing idea: for every feature, write "known at prediction time because..." If you cannot complete that sentence, the feature needs review.
 
 ## Lesson 4: Label Design
 
@@ -201,6 +228,15 @@ Good labels have:
 - A reliable source
 - A known delay between prediction and outcome
 - A documented meaning
+
+
+### Intuition and Failure Modes
+
+A label turns a vague product goal into a measurable event. "Good setup" is subjective. "Target1 hit before stop within 10 trading days" is measurable. "Bad ticket" is vague. "Escalated within 24 hours" is measurable.
+
+Good labels include a time window because many outcomes are only meaningful relative to time. A ticket that escalates after 90 days is not the same signal as one that escalates in the first hour.
+
+How it breaks: if labels are inconsistent or subjective, the model may learn reviewer habits instead of product truth. That can still be useful, but only if you document what the label really represents.
 
 ## Lesson 5: Dataset Contracts
 
@@ -247,6 +283,15 @@ Prompt/RAG eligibility: yes, synthetic only
 
 This kind of note protects future you from training on a dataset you no longer understand.
 
+
+### Intuition and Failure Modes
+
+A dataset contract is documentation for future trust. It tells future you how to interpret rows, what fields are safe, what fields were excluded, and what uses are allowed.
+
+This is similar to an API contract. If an endpoint returns a DTO with undocumented fields, callers guess and misuse it. If a dataset has undocumented fields, future model builders guess and misuse it.
+
+Minimum useful habit: every dataset should explain one-row meaning, prediction time, feature columns, label column, leakage risks, sensitivity class, and allowed uses.
+
 ## Lesson 6: Data Governance
 
 Data governance answers:
@@ -280,51 +325,8 @@ Do not send raw body text to an LLM unless the feature is approved for that use.
 Store redacted text or derived features when possible.
 ```
 
-## Deep Dive: From Raw Data to Learnable Examples
 
-This module is where "we have data" becomes "we have examples a model can learn from." Those are not the same thing. Raw data is whatever the system happened to record. A dataset is a deliberate product of parsing, filtering, labeling, governance, and documentation.
-
-### Lesson 1: Records, Features, and Labels
-
-One row should mean one prediction opportunity. That sounds simple, but it is one of the most important design choices in ML. If one row sometimes means one ticket, sometimes one message, and sometimes one customer, the model is learning from mixed meanings.
-
-Features are the allowed inputs. Labels are the answer you want to learn. The label should usually happen after the prediction time. The features should happen at or before prediction time.
-
-Worked intuition: for ticket urgency, the row might be "ticket at creation time." The features are the fields known when the ticket arrives. The label is whether it escalated within 24 hours. That gives the model a fair historical question.
-
-### Lesson 2: Messy Enterprise Data
-
-Real data is not shaped for ML. Logs contain text, missing values, changing formats, duplicates, time zone problems, inconsistent IDs, and occasional nonsense. A good parser turns this mess into typed records and records what it rejected.
-
-Do not hide parse errors. Store enough information to debug them: source file, line number, reason, and a safe excerpt or hash. Bad rows are evidence about your data pipeline.
-
-How it breaks: if the parser silently drops invalid rows, your dataset may become biased. For example, if the most severe incidents produce malformed logs, dropping them makes the model learn from only easy cases.
-
-### Lesson 3: Point-in-Time Availability
-
-Point-in-time availability is the rule that a feature must exist at the moment the prediction is made. It protects you from using future knowledge by accident.
-
-The most dangerous leakage often looks harmless. Fields like `ResolvedAt`, `EscalationTimestamp`, `FinalStatus`, `AssignedAfterEscalation`, or `HighestPriceNext10Days` may sit in the same export as safe fields, but they were not known when the prediction would have been made.
-
-Testing idea: for every feature, write "known at prediction time because..." If you cannot complete that sentence, the feature needs review.
-
-### Lesson 4: Label Design
-
-A label turns a vague product goal into a measurable event. "Good setup" is subjective. "Target1 hit before stop within 10 trading days" is measurable. "Bad ticket" is vague. "Escalated within 24 hours" is measurable.
-
-Good labels include a time window because many outcomes are only meaningful relative to time. A ticket that escalates after 90 days is not the same signal as one that escalates in the first hour.
-
-How it breaks: if labels are inconsistent or subjective, the model may learn reviewer habits instead of product truth. That can still be useful, but only if you document what the label really represents.
-
-### Lesson 5: Dataset Contracts
-
-A dataset contract is documentation for future trust. It tells future you how to interpret rows, what fields are safe, what fields were excluded, and what uses are allowed.
-
-This is similar to an API contract. If an endpoint returns a DTO with undocumented fields, callers guess and misuse it. If a dataset has undocumented fields, future model builders guess and misuse it.
-
-Minimum useful habit: every dataset should explain one-row meaning, prediction time, feature columns, label column, leakage risks, sensitivity class, and allowed uses.
-
-### Lesson 6: Data Governance
+### Intuition and Failure Modes
 
 Data governance is not separate from model quality. Privacy, retention, redaction, tenant boundaries, and usage permissions decide what data is available and what transformations are safe.
 

@@ -78,6 +78,15 @@ Document status codes:
 
 Use `ProblemDetails` for error responses so clients receive consistent machine-readable errors.
 
+
+### Intuition and Failure Modes
+
+The prediction contract should be boring and explicit. Requests contain allowed inputs. Responses contain score, label, model version, warnings, and enough metadata for the caller to make a safe decision.
+
+This is like any other API DTO design, except the output is probabilistic and model-versioned. The caller should not need to know how ML.NET stores the model internally.
+
+How it breaks: if the API returns only `true` or `false`, the caller loses score, threshold, model version, and warnings. That makes debugging and product tuning difficult.
+
 ## Lesson 2: Validation
 
 Validate before prediction.
@@ -102,6 +111,15 @@ Production-shaped validation should include:
 - Tenant/user authorization using a fake local auth handler if no real identity provider is available
 - `CancellationToken` propagation
 
+
+### Intuition and Failure Modes
+
+Validation protects both the model and the product. Invalid categories, impossible numbers, oversized text, missing IDs, and unauthorized tenant access should be caught before prediction.
+
+Some invalid inputs should fail. Others may map to warnings, such as unknown but allowed categories. The behavior should be deliberate and tested.
+
+How it breaks: sending garbage into a model can produce confident garbage out. Validation failures should not masquerade as meaningful predictions.
+
 ## Lesson 3: Model Loading
 
 Serving code should load the model artifact and metadata deliberately.
@@ -118,6 +136,15 @@ App starts
 For ML.NET, be careful with prediction engine lifetime and threading. Learn the recommended serving pattern for the version you use, and hide that detail behind your own service interface.
 
 The serving service should be concurrency-safe and warmed up before readiness returns healthy.
+
+
+### Intuition and Failure Modes
+
+Model loading should happen deliberately at startup or through a controlled model-provider service. The app should know which artifact and metadata are active.
+
+Readiness should fail if the model cannot load. Health only says the process is alive; readiness says the app can actually serve predictions.
+
+How it breaks: the API starts successfully but the first prediction fails because the artifact path is wrong. That is a readiness bug.
 
 ## Lesson 4: Telemetry and Logging
 
@@ -143,6 +170,15 @@ logger.LogInformation(
     elapsedMs);
 ```
 
+
+### Intuition and Failure Modes
+
+Serving telemetry should make production behavior observable without leaking sensitive input. Log request ID, model version, latency, warning count, status, and safe categories.
+
+For AI systems, logs are also future training and incident evidence. They should be useful enough to investigate failures but careful enough not to expose raw secrets or PII.
+
+How it breaks: logging raw prompts or ticket bodies can create a privacy problem. Logging only "prediction done" creates a debugging problem.
+
 ## Lesson 5: Fallback Behavior
 
 If the model fails, the system still needs safe behavior.
@@ -157,6 +193,15 @@ Disable AI ranking temporarily.
 ```
 
 Do not silently return a confident-looking fake prediction.
+
+
+### Intuition and Failure Modes
+
+Fallbacks must be honest. A fallback score, baseline rule, human-review route, or `503` response should be labeled clearly.
+
+The worst fallback is a fake confident prediction. It preserves the happy path while destroying trust.
+
+How it breaks: an outage returns default "not urgent" with no warning, causing real urgent tickets to be ignored.
 
 ## Lesson 6: Health, Readiness, Auth, and Rate Limits
 
@@ -184,51 +229,8 @@ Which tenant or user owns the request?
 
 The test suite should prove unauthorized requests fail and cross-tenant requests cannot access another tenant's prediction context or artifact metadata.
 
-## Deep Dive: Serving Is a Product Boundary
 
-Serving is where model behavior becomes application behavior. The serving layer protects callers from model internals and protects the model from invalid, unsafe, or unauthorized use.
-
-### Lesson 1: Prediction Contract
-
-The prediction contract should be boring and explicit. Requests contain allowed inputs. Responses contain score, label, model version, warnings, and enough metadata for the caller to make a safe decision.
-
-This is like any other API DTO design, except the output is probabilistic and model-versioned. The caller should not need to know how ML.NET stores the model internally.
-
-How it breaks: if the API returns only `true` or `false`, the caller loses score, threshold, model version, and warnings. That makes debugging and product tuning difficult.
-
-### Lesson 2: Validation
-
-Validation protects both the model and the product. Invalid categories, impossible numbers, oversized text, missing IDs, and unauthorized tenant access should be caught before prediction.
-
-Some invalid inputs should fail. Others may map to warnings, such as unknown but allowed categories. The behavior should be deliberate and tested.
-
-How it breaks: sending garbage into a model can produce confident garbage out. Validation failures should not masquerade as meaningful predictions.
-
-### Lesson 3: Model Loading
-
-Model loading should happen deliberately at startup or through a controlled model-provider service. The app should know which artifact and metadata are active.
-
-Readiness should fail if the model cannot load. Health only says the process is alive; readiness says the app can actually serve predictions.
-
-How it breaks: the API starts successfully but the first prediction fails because the artifact path is wrong. That is a readiness bug.
-
-### Lesson 4: Telemetry and Logging
-
-Serving telemetry should make production behavior observable without leaking sensitive input. Log request ID, model version, latency, warning count, status, and safe categories.
-
-For AI systems, logs are also future training and incident evidence. They should be useful enough to investigate failures but careful enough not to expose raw secrets or PII.
-
-How it breaks: logging raw prompts or ticket bodies can create a privacy problem. Logging only "prediction done" creates a debugging problem.
-
-### Lesson 5: Fallback Behavior
-
-Fallbacks must be honest. A fallback score, baseline rule, human-review route, or `503` response should be labeled clearly.
-
-The worst fallback is a fake confident prediction. It preserves the happy path while destroying trust.
-
-How it breaks: an outage returns default "not urgent" with no warning, causing real urgent tickets to be ignored.
-
-### Lesson 6: Health, Readiness, Auth, and Rate Limits
+### Intuition and Failure Modes
 
 Production-shaped AI endpoints need operational controls. Health, readiness, auth, tenant checks, and rate limits are not optional decoration.
 

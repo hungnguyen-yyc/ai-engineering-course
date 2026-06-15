@@ -65,6 +65,15 @@ Common regression model families:
 
 Always compare against a baseline. A baseline might predict the mean value, the median value, or a simple rule-based score.
 
+
+### Intuition and Failure Modes
+
+Regression predicts a numeric value, but that value does not need to be perfect to be useful. A delivery delay model may be off by an hour and still help prioritize late shipments. A ticket resolution estimate may be noisy and still help forecast workload.
+
+The key question is whether the error is acceptable for the decision. Predicting stock return to the cent is unrealistic. Ranking setups by relative quality may still be useful.
+
+How it breaks: teams sometimes present regression output as exact truth. Treat the output as an estimate, track error, and avoid product language that implies certainty.
+
 ## Lesson 2: MAE and RMSE
 
 MAE means mean absolute error.
@@ -90,6 +99,15 @@ Errors:    1,  2, 10
 MAE treats the errors as 1, 2, and 10. RMSE makes the error of 10 hurt more.
 
 Use MAE when you want an easy-to-explain average error. Use RMSE when large misses are especially costly.
+
+
+### Intuition and Failure Modes
+
+MAE is easy to explain: average absolute miss. RMSE punishes large misses more because errors are squared before being averaged.
+
+Use MAE when every unit of error hurts roughly the same. Use RMSE when large misses are especially bad. For example, being wrong by 10 hours on a delivery estimate may be much worse than being wrong by 1 hour ten times.
+
+Common misconception: lower metric is always better for the product. A model with slightly worse MAE but much better behavior on high-risk slices may be the better engineering choice.
 
 ## Lesson 3: Ranking
 
@@ -119,6 +137,15 @@ For many AI products, ranking is the real output:
 - Investigation priority
 - Scanner sorting
 
+
+### Intuition and Failure Modes
+
+Ranking cares about order. If the top 10 items are usually the most useful, the product can improve even when exact scores are not calibrated.
+
+Search, recommendation, triage queues, scanner results, and incident prioritization are often ranking problems. The user usually sees a sorted list, not the raw model objective.
+
+How it breaks: if a score is good for ordering but poorly calibrated, users may misunderstand it as a probability. Label it as a rank score unless you have calibration evidence.
+
 ## Lesson 4: Scoring Services
 
 A scoring service should produce a typed result.
@@ -143,6 +170,15 @@ Good score responses include:
 
 Avoid returning only a naked number. A naked number loses context.
 
+
+### Intuition and Failure Modes
+
+A scoring service is a contract, not just a function that returns a `double`. The response should include enough context to debug and safely use the score.
+
+Include IDs, model version, score, warnings, and optional explanation fields. If a feature is missing or the model version changed, the caller should not have to guess.
+
+How it breaks: naked scores travel through systems without context. Later, no one can tell which model produced the score, which threshold was used, or whether warnings were ignored.
+
 ## Lesson 5: Uncertainty Language
 
 Do not write product text like:
@@ -165,49 +201,67 @@ The model estimates elevated risk. Human review is still required.
 
 AI engineering requires honest language because model outputs are probabilistic and context-dependent.
 
-## Deep Dive: Numeric Predictions and Ranked Decisions
 
-Regression and ranking are often more practical than yes/no classification. Many products do not need "is this good?" They need "which item should I look at first?" or "how large is the expected risk?"
-
-### Lesson 1: Regression
-
-Regression predicts a numeric value, but that value does not need to be perfect to be useful. A delivery delay model may be off by an hour and still help prioritize late shipments. A ticket resolution estimate may be noisy and still help forecast workload.
-
-The key question is whether the error is acceptable for the decision. Predicting stock return to the cent is unrealistic. Ranking setups by relative quality may still be useful.
-
-How it breaks: teams sometimes present regression output as exact truth. Treat the output as an estimate, track error, and avoid product language that implies certainty.
-
-### Lesson 2: MAE and RMSE
-
-MAE is easy to explain: average absolute miss. RMSE punishes large misses more because errors are squared before being averaged.
-
-Use MAE when every unit of error hurts roughly the same. Use RMSE when large misses are especially bad. For example, being wrong by 10 hours on a delivery estimate may be much worse than being wrong by 1 hour ten times.
-
-Common misconception: lower metric is always better for the product. A model with slightly worse MAE but much better behavior on high-risk slices may be the better engineering choice.
-
-### Lesson 3: Ranking
-
-Ranking cares about order. If the top 10 items are usually the most useful, the product can improve even when exact scores are not calibrated.
-
-Search, recommendation, triage queues, scanner results, and incident prioritization are often ranking problems. The user usually sees a sorted list, not the raw model objective.
-
-How it breaks: if a score is good for ordering but poorly calibrated, users may misunderstand it as a probability. Label it as a rank score unless you have calibration evidence.
-
-### Lesson 4: Scoring Services
-
-A scoring service is a contract, not just a function that returns a `double`. The response should include enough context to debug and safely use the score.
-
-Include IDs, model version, score, warnings, and optional explanation fields. If a feature is missing or the model version changed, the caller should not have to guess.
-
-How it breaks: naked scores travel through systems without context. Later, no one can tell which model produced the score, which threshold was used, or whether warnings were ignored.
-
-### Lesson 5: Uncertainty Language
+### Intuition and Failure Modes
 
 Product wording shapes trust. "The model predicts 0.81" is different from "this will happen." Good AI products explain uncertainty without sounding useless.
 
 Use language like "ranked higher," "estimated risk," "based on available features," and "requires review." This is not legal padding. It is accurate engineering communication.
 
 How it breaks: overconfident text causes users to over-automate. Underconfident text causes users to ignore the system. The goal is calibrated language that matches evidence.
+
+### Worked Numeric Walkthrough: MAE, RMSE, and Ranking
+
+Suppose a model predicts ticket resolution time in hours.
+
+| Ticket | Actual | Predicted | Error | Absolute Error | Squared Error |
+|---|---:|---:|---:|---:|---:|
+| A | 5 | 6 | +1 | 1 | 1 |
+| B | 10 | 12 | +2 | 2 | 4 |
+| C | 20 | 10 | -10 | 10 | 100 |
+
+MAE:
+
+```text
+(1 + 2 + 10) / 3 = 4.33 hours
+```
+
+RMSE:
+
+```text
+sqrt((1 + 4 + 100) / 3) = sqrt(35) = 5.92 hours
+```
+
+RMSE is larger because the 10-hour miss is expensive.
+
+Ranking view:
+
+| Candidate | Actual Priority | Predicted Score | Useful Rank? |
+|---|---:|---:|---|
+| A | 90 | 0.72 | yes, top |
+| B | 50 | 0.41 | yes, middle |
+| C | 20 | 0.10 | yes, bottom |
+
+The score is not the exact priority value, but the order is useful.
+
+C# bridge:
+
+```csharp
+public sealed record ScoreResult(
+    string CandidateId,
+    double Score,
+    int Rank,
+    string ModelVersion,
+    IReadOnlyList<string> Warnings);
+```
+
+Check yourself:
+
+```text
+When would MAE be easier to explain than RMSE?
+When would ranking be more useful than exact numeric prediction?
+What warning should appear if a required feature was missing?
+```
 
 ## Worked Example: Ranking Scanner Candidates
 

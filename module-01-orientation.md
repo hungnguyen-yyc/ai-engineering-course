@@ -1,4 +1,5 @@
-﻿# Module 1: AI Engineering Orientation
+# Module 1: AI Engineering Orientation
+
 
 ## Goal
 
@@ -15,6 +16,7 @@ By the end of this module, you should be able to explain:
 - Why rule-based systems and learned models are different
 - Why AI systems need evaluation, safety gates, and monitoring
 - How project data, product decisions, and feedback loops connect
+
 
 ## Lesson 0: Our Course Goal
 
@@ -37,6 +39,15 @@ Product problem
 The existing ML projects and stock automation app are optional learning assets. We can inspect them, learn from them, keep useful pieces, replace them, or ignore them for a module. For learning, a clean simple implementation is often better than starting inside a large inherited one.
 
 Our standard is industry readiness, not project-specific familiarity.
+
+
+### Intuition and Failure Modes
+
+The full loop matters because each step creates evidence for the next one. A product problem tells you what outcome matters. The AI task defines what the model or LLM should produce. The dataset makes that task learnable or testable. Evaluation tells you whether the system works well enough for the product. Monitoring tells you whether it keeps working after the real world changes.
+
+Think of this like a .NET service lifecycle. You would not ship an API because one method worked once on your machine. You define the contract, validate inputs, test behavior, log failures, deploy carefully, and watch production. AI engineering adds model behavior and data quality to that same discipline.
+
+How it breaks: teams often start at "train a model" or "call an LLM" before defining the product decision. That creates demos that look smart but cannot be judged, trusted, or improved.
 
 ## Lesson 1: What AI Engineering Means
 
@@ -67,6 +78,15 @@ How does it fail?
 How does the product use the result safely?
 How do we monitor it after shipping?
 ```
+
+
+### Intuition and Failure Modes
+
+AI engineering sits between backend engineering, data work, and product judgment. You are not only asking "can a model predict this?" You are asking "what should happen when it is uncertain, wrong, stale, expensive, unsafe, or unavailable?"
+
+For a C# developer, the closest analogy is building a service around an unreliable dependency. The model is powerful, but it is still a dependency with latency, cost, versioning, failure cases, and output validation needs.
+
+Common misconception: AI engineering is not just prompt writing or model training. Prompting and training are tools. The job is the whole system that turns model output into useful, safe product behavior.
 
 ## Lesson 2: AI, ML, Deep Learning, LLMs, and Agents
 
@@ -115,6 +135,15 @@ An agent might perform a workflow:
 ```text
 Check scanner results, retrieve chart data, compare trade-plan rules, produce a watchlist recommendation, and refuse order placement without approval.
 ```
+
+
+### Intuition and Failure Modes
+
+The terms form a stack, but real products often combine them. A ticket triage system might use rules for routing, ML for urgency scoring, an LLM for summaries, retrieval for policy grounding, and an agent-like workflow for multi-step investigation.
+
+The practical question is: who chooses the next action? In classic ML, the product usually decides how to use a score. In an LLM feature, the model generates text or structure. In an agent workflow, the model may choose tools or steps under constraints. As model freedom increases, your guardrails, tests, logs, and approval gates must become stricter.
+
+How it breaks: calling something an "agent" can hide risk. A chatbot that can only answer questions is very different from a workflow that can call tools, change records, or trigger notifications.
 
 ## Lesson 3: Inputs, Outputs, Features, and Labels
 
@@ -196,6 +225,15 @@ HighestPriceNext10Days
 
 Why? Because that future information would not be known when making the decision. This mistake is called **lookahead bias**, and it is one of the most dangerous errors in trading AI.
 
+
+### Intuition and Failure Modes
+
+Features are not just "columns in a file." They are promises about what information the model is allowed to know at prediction time. Labels are not just answers. They define what success means.
+
+If the label is poorly chosen, the model can learn the wrong target. If features include future information, the model can look excellent offline and fail immediately in real use. This is why feature and label design is more important than trying many algorithms early.
+
+Worked intuition: if you predict whether a ticket will escalate, `CreatedAt`, `CustomerTierAtCreation`, and initial error code may be safe features. `AssignedEngineerAfterEscalation` is not safe because it happens after the event you are trying to predict.
+
 ## Lesson 4: Prediction vs Decision
 
 A prediction is the model output.
@@ -235,6 +273,15 @@ Possible decisions:
 | Live AutoTrader | Probably reject unless more checks pass | Real money risk |
 
 This is why AutoTrader needs stricter thresholds than a scanner. The scanner helps you look. AutoTrader acts.
+
+
+### Intuition and Failure Modes
+
+A prediction describes estimated likelihood. A decision changes the world. Confusing the two is one of the fastest ways to build unsafe AI.
+
+The same score can support different decisions depending on impact. A 70 percent confidence score may be fine for sorting a list, weak for emailing a customer, and unacceptable for placing a live trade.
+
+How it breaks: teams often optimize the model score and forget the action threshold. The result is a model that is "accurate" in a report but too noisy, too risky, or too expensive inside the product.
 
 ## Lesson 5: Rules vs Learned Models
 
@@ -290,6 +337,15 @@ Require approval before live order.
 
 The model helps judge opportunity. The rules control action.
 
+
+### Intuition and Failure Modes
+
+Rules express known policy. Models estimate patterns from data. A strong system usually uses both because they solve different problems.
+
+Use a model when the pattern is too complex to hand-code or when ranking matters. Use rules when the behavior must be explicit, auditable, or non-negotiable. For example, a model may rank candidate trades, but a rule should still block trades during known unsafe conditions.
+
+Common misconception: replacing rules with AI is not progress by itself. Often the best design is "model suggests, rules constrain, human approves when impact is high."
+
 ## Lesson 6: Feedback Loops
 
 AI systems improve from feedback.
@@ -317,6 +373,15 @@ Prediction made on entry date
 
 This is one reason production AI is not just model training. You need the app to capture the right evidence over time.
 
+
+### Intuition and Failure Modes
+
+Feedback is how an AI product becomes a learning system instead of a one-time experiment. Every prediction should ideally create a trail: what the model saw, what it predicted, what decision was made, and what happened later.
+
+This does not mean retraining automatically after every event. It means capturing trustworthy evidence so future evaluation, retraining, and debugging are possible.
+
+How it breaks: if the app only stores final decisions and not the original prediction context, you cannot later tell whether the model was wrong, the threshold was wrong, or the user overrode the recommendation.
+
 ## Lesson 7: How We Treat Existing ML Code
 
 We will use three modes:
@@ -329,9 +394,18 @@ We will use three modes:
 
 This prevents a common learning trap: opening a complex existing ML system too early and memorizing its shape without understanding why it exists.
 
-The course is not “learn this repo’s ML code.”
+The course is not â€œlearn this repoâ€™s ML code.â€
 
-The course is “learn AI engineering to industry standard, using projects when helpful.”
+The course is â€œlearn AI engineering to industry standard, using projects when helpful.â€
+
+
+### Intuition and Failure Modes
+
+Existing code can be useful and dangerous at the same time. It can show realistic architecture, but it can also hide the reason behind each choice.
+
+Scratch mode builds intuition. Reference mode prevents reinventing everything. Integration mode turns learning into portfolio-quality work. The skill is knowing which mode you are in.
+
+Rule of thumb: if you cannot explain a concept in a toy version, do not start by modifying the production-shaped version.
 
 ## Lesson 8: Example Project Opportunities
 
@@ -361,75 +435,8 @@ Risky or advanced opportunities:
 - Deploying a model without walk-forward validation.
 - Letting an agent take irreversible actions without approval.
 
-## Deep Dive: Building AI Engineering Intuition
 
-This module is the map for the rest of the course. The important idea is not "learn every AI technique." The important idea is "turn ambiguous AI hopes into engineered systems with clear data, clear behavior, clear failure modes, and clear controls."
-
-### Lesson 0: Our Course Goal
-
-The full loop matters because each step creates evidence for the next one. A product problem tells you what outcome matters. The AI task defines what the model or LLM should produce. The dataset makes that task learnable or testable. Evaluation tells you whether the system works well enough for the product. Monitoring tells you whether it keeps working after the real world changes.
-
-Think of this like a .NET service lifecycle. You would not ship an API because one method worked once on your machine. You define the contract, validate inputs, test behavior, log failures, deploy carefully, and watch production. AI engineering adds model behavior and data quality to that same discipline.
-
-How it breaks: teams often start at "train a model" or "call an LLM" before defining the product decision. That creates demos that look smart but cannot be judged, trusted, or improved.
-
-### Lesson 1: What AI Engineering Means
-
-AI engineering sits between backend engineering, data work, and product judgment. You are not only asking "can a model predict this?" You are asking "what should happen when it is uncertain, wrong, stale, expensive, unsafe, or unavailable?"
-
-For a C# developer, the closest analogy is building a service around an unreliable dependency. The model is powerful, but it is still a dependency with latency, cost, versioning, failure cases, and output validation needs.
-
-Common misconception: AI engineering is not just prompt writing or model training. Prompting and training are tools. The job is the whole system that turns model output into useful, safe product behavior.
-
-### Lesson 2: AI, ML, Deep Learning, LLMs, and Agents
-
-The terms form a stack, but real products often combine them. A ticket triage system might use rules for routing, ML for urgency scoring, an LLM for summaries, retrieval for policy grounding, and an agent-like workflow for multi-step investigation.
-
-The practical question is: who chooses the next action? In classic ML, the product usually decides how to use a score. In an LLM feature, the model generates text or structure. In an agent workflow, the model may choose tools or steps under constraints. As model freedom increases, your guardrails, tests, logs, and approval gates must become stricter.
-
-How it breaks: calling something an "agent" can hide risk. A chatbot that can only answer questions is very different from a workflow that can call tools, change records, or trigger notifications.
-
-### Lesson 3: Inputs, Outputs, Features, and Labels
-
-Features are not just "columns in a file." They are promises about what information the model is allowed to know at prediction time. Labels are not just answers. They define what success means.
-
-If the label is poorly chosen, the model can learn the wrong target. If features include future information, the model can look excellent offline and fail immediately in real use. This is why feature and label design is more important than trying many algorithms early.
-
-Worked intuition: if you predict whether a ticket will escalate, `CreatedAt`, `CustomerTierAtCreation`, and initial error code may be safe features. `AssignedEngineerAfterEscalation` is not safe because it happens after the event you are trying to predict.
-
-### Lesson 4: Prediction vs Decision
-
-A prediction describes estimated likelihood. A decision changes the world. Confusing the two is one of the fastest ways to build unsafe AI.
-
-The same score can support different decisions depending on impact. A 70 percent confidence score may be fine for sorting a list, weak for emailing a customer, and unacceptable for placing a live trade.
-
-How it breaks: teams often optimize the model score and forget the action threshold. The result is a model that is "accurate" in a report but too noisy, too risky, or too expensive inside the product.
-
-### Lesson 5: Rules vs Learned Models
-
-Rules express known policy. Models estimate patterns from data. A strong system usually uses both because they solve different problems.
-
-Use a model when the pattern is too complex to hand-code or when ranking matters. Use rules when the behavior must be explicit, auditable, or non-negotiable. For example, a model may rank candidate trades, but a rule should still block trades during known unsafe conditions.
-
-Common misconception: replacing rules with AI is not progress by itself. Often the best design is "model suggests, rules constrain, human approves when impact is high."
-
-### Lesson 6: Feedback Loops
-
-Feedback is how an AI product becomes a learning system instead of a one-time experiment. Every prediction should ideally create a trail: what the model saw, what it predicted, what decision was made, and what happened later.
-
-This does not mean retraining automatically after every event. It means capturing trustworthy evidence so future evaluation, retraining, and debugging are possible.
-
-How it breaks: if the app only stores final decisions and not the original prediction context, you cannot later tell whether the model was wrong, the threshold was wrong, or the user overrode the recommendation.
-
-### Lesson 7: How We Treat Existing ML Code
-
-Existing code can be useful and dangerous at the same time. It can show realistic architecture, but it can also hide the reason behind each choice.
-
-Scratch mode builds intuition. Reference mode prevents reinventing everything. Integration mode turns learning into portfolio-quality work. The skill is knowing which mode you are in.
-
-Rule of thumb: if you cannot explain a concept in a toy version, do not start by modifying the production-shaped version.
-
-### Lesson 8: Example Project Opportunities
+### Intuition and Failure Modes
 
 Good AI opportunities have a clear input, a clear output, a measurable quality target, and a safe product action. Bad AI opportunities usually start with a vague verb like "optimize," "understand," or "automate" without saying what decision changes.
 
@@ -471,6 +478,7 @@ Why the better version works:
 
 This is the AI engineering habit: make vague ideas measurable, testable, and safe.
 
+
 ## Assignment
 
      You can use stock automation, or choose another domain if it feels clearer.
@@ -505,18 +513,20 @@ First AI feature I would build: AI scanner ranker for swing candidates.
 Why this feature is safe enough to start: because it doesn't affect real trading and would not cost portfolio anything. It only adds new point of preference.
 ```
 
+
 ## Practice Questions
 
 Answer these after reading the module.
 
 1. What is the difference between a feature and a label? a feature is input available at prediction time; a label is the historical answer we train against.
 2. What is the difference between a prediction and a decision? prediction is the output that AI compute after receiving some input. The decision is what to do with the output.
-3. Why is a rule-based confluence system not the same thing as a trained ML model? A rule-based confluence system follows human-written logic, such as “if score > 60, bullish.” A trained ML model learns patterns from historical examples. Rules are explicit; ML is learned from data.
+3. Why is a rule-based confluence system not the same thing as a trained ML model? A rule-based confluence system follows human-written logic, such as â€œif score > 60, bullish.â€ A trained ML model learns patterns from historical examples. Rules are explicit; ML is learned from data.
 4. Why would AutoTrader require stricter AI thresholds than the scanner? AutoTrader can place trades and lose money, so false positives have direct financial cost. Scanner is lower risk because it only ranks or surfaces candidates.
 5. Where can trade journal data become useful for AI? the evaluation, the action and the outcome from journal data can be used to train AI.
 6. What does lookahead bias mean? future information leaks into the features or evaluation process.
 7. Why might we start from scratch instead of reading existing ML code first? because we might be overwhelmed with the existing code, make it hard to understand and follow why we decided to pick certain features or models over the others.
 8. Name one AI task where stock automation is useful, and one where another domain might teach better. Answer: Stock automation is useful for learning prediction vs decision, labels, leakage, and risk gates. Another domain like support-ticket classification may teach basic classification better because the data is simpler and less affected by market noise.
+
 
 ## Quick Self-Check
 
@@ -531,6 +541,7 @@ You should be able to fill in this table for any AI idea:
 | What could go wrong? | |
 | How do we measure success? | |
 | What safety guardrail is needed? | |
+
 
 ## Assessment
 
@@ -553,6 +564,7 @@ You are ready for Module 2 when you can explain:
 - What decision the prediction supports
 - Why that decision still needs validation or guardrails
 - How feedback can become future training data
+
 
 ## Repetition Drill
 

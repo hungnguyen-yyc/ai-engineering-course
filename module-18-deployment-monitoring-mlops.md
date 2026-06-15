@@ -71,6 +71,15 @@ AiCourse.AppHost
 
 The value is not only starting services. It is seeing logs, traces, resources, and failures in one development experience.
 
+
+### Intuition and Failure Modes
+
+Aspire is useful because AI apps are often multi-service systems. The API, worker, database, vector store, telemetry, and configuration all need to run together.
+
+The local composition should resemble the real architecture enough to catch integration problems early. It does not need every production detail, but it should show service boundaries and dependencies.
+
+How it breaks: every developer starts services manually in a different order with different settings. Bugs become "works on my machine" infrastructure mysteries.
+
 ## Lesson 2: Telemetry
 
 Telemetry includes:
@@ -116,6 +125,15 @@ Use meters for latency, errors, token estimates, cost estimates, retrieval count
 
 Do not log sensitive raw prompts, documents, or secrets.
 
+
+### Intuition and Failure Modes
+
+Telemetry is how you see the system. Logs tell what happened. Metrics show patterns over time. Traces show how one request moved across services.
+
+AI telemetry needs model-specific fields: model version, prompt version, token estimate, retrieval count, tool calls, guardrail decision, fallback status, and cost estimate.
+
+How it breaks: the API is up, but RAG quality is failing. Uptime monitoring says green while answer quality is red.
+
 ## Lesson 3: Monitoring Quality
 
 Monitor more than uptime.
@@ -143,6 +161,15 @@ Agents:
 - Step counts
 - Approval rates
 - Failed or abandoned workflows
+
+
+### Intuition and Failure Modes
+
+AI monitoring must include behavior, not just infrastructure. Prediction distributions, drift indicators, no-answer rates, citation coverage, blocked actions, and approval rates all tell you whether the AI feature is still healthy.
+
+Monitoring should connect to evaluation. Production samples can become future eval cases when labels, human review, or incident findings arrive.
+
+How it breaks: latency and error rate look fine, but retrieval quietly starts returning stale documents after an index update.
 
 ## Lesson 4: Deployment and CI/CD
 
@@ -175,6 +202,15 @@ local
 Each environment should have explicit configuration and secret handling.
 
 The assignment should produce a minimal CI/CD artifact such as GitHub Actions or Azure DevOps YAML, even if it only runs locally in the learning repo.
+
+
+### Intuition and Failure Modes
+
+CI/CD protects the release path. For AI systems, it should check code, tests, secrets, artifacts, prompts, retrieval samples, and model smoke behavior.
+
+Promotion should be deliberate: local, dev, staging, production. Each environment needs explicit configuration and secret handling.
+
+How it breaks: a prompt or model artifact changes outside CI, so production behavior changes without a traceable release.
 
 ## Lesson 5: Auth, Secrets, and Tenant Isolation
 
@@ -214,6 +250,15 @@ Use:
 - Rotation/expiry notes for API keys
 - Tests or checks proving unsafe defaults fail
 
+
+### Intuition and Failure Modes
+
+Auth answers who is calling. Authorization answers what they can access. Tenant isolation ensures one tenant's data cannot influence another tenant's retrieval, logs, citations, or tool results.
+
+Secrets should fail closed. If required keys or connection strings are missing, startup should fail or the feature should disable itself safely.
+
+How it breaks: a RAG system filters final citations by tenant but retrieves from a shared index without enforcing tenant filters first.
+
 ## Lesson 6: Cost and Rollback
 
 AI cost can grow quickly.
@@ -238,6 +283,15 @@ Turn off risky tool.
 ```
 
 Every production AI feature should have a safe way to retreat.
+
+
+### Intuition and Failure Modes
+
+AI cost is a production reliability concern. Token limits, chunk counts, retries, reranking, and agent steps can all multiply cost.
+
+Rollback is not only "deploy old code." It can mean disabling an AI feature, switching to a baseline, reducing context, blocking a tool, or returning to a previous model version.
+
+How it breaks: a provider outage triggers retries, agents repeat failed calls, and cost spikes before anyone notices.
 
 ## Lesson 7: AI Incident Runbook
 
@@ -271,59 +325,8 @@ Agent attempts forbidden tool repeatedly -> disable tool, inspect prompt/tool tr
 Cost spike from retry storm -> trip circuit breaker, lower max retries, review provider status.
 ```
 
-## Deep Dive: Operating AI Systems After the Demo
 
-Deployment turns AI from a controlled lab into a living system. The core question changes from "does it work once?" to "can we run, observe, secure, update, roll back, and explain it over time?"
-
-### Lesson 1: Aspire Composition
-
-Aspire is useful because AI apps are often multi-service systems. The API, worker, database, vector store, telemetry, and configuration all need to run together.
-
-The local composition should resemble the real architecture enough to catch integration problems early. It does not need every production detail, but it should show service boundaries and dependencies.
-
-How it breaks: every developer starts services manually in a different order with different settings. Bugs become "works on my machine" infrastructure mysteries.
-
-### Lesson 2: Telemetry
-
-Telemetry is how you see the system. Logs tell what happened. Metrics show patterns over time. Traces show how one request moved across services.
-
-AI telemetry needs model-specific fields: model version, prompt version, token estimate, retrieval count, tool calls, guardrail decision, fallback status, and cost estimate.
-
-How it breaks: the API is up, but RAG quality is failing. Uptime monitoring says green while answer quality is red.
-
-### Lesson 3: Monitoring Quality
-
-AI monitoring must include behavior, not just infrastructure. Prediction distributions, drift indicators, no-answer rates, citation coverage, blocked actions, and approval rates all tell you whether the AI feature is still healthy.
-
-Monitoring should connect to evaluation. Production samples can become future eval cases when labels, human review, or incident findings arrive.
-
-How it breaks: latency and error rate look fine, but retrieval quietly starts returning stale documents after an index update.
-
-### Lesson 4: Deployment and CI/CD
-
-CI/CD protects the release path. For AI systems, it should check code, tests, secrets, artifacts, prompts, retrieval samples, and model smoke behavior.
-
-Promotion should be deliberate: local, dev, staging, production. Each environment needs explicit configuration and secret handling.
-
-How it breaks: a prompt or model artifact changes outside CI, so production behavior changes without a traceable release.
-
-### Lesson 5: Auth, Secrets, and Tenant Isolation
-
-Auth answers who is calling. Authorization answers what they can access. Tenant isolation ensures one tenant's data cannot influence another tenant's retrieval, logs, citations, or tool results.
-
-Secrets should fail closed. If required keys or connection strings are missing, startup should fail or the feature should disable itself safely.
-
-How it breaks: a RAG system filters final citations by tenant but retrieves from a shared index without enforcing tenant filters first.
-
-### Lesson 6: Cost and Rollback
-
-AI cost is a production reliability concern. Token limits, chunk counts, retries, reranking, and agent steps can all multiply cost.
-
-Rollback is not only "deploy old code." It can mean disabling an AI feature, switching to a baseline, reducing context, blocking a tool, or returning to a previous model version.
-
-How it breaks: a provider outage triggers retries, agents repeat failed calls, and cost spikes before anyone notices.
-
-### Lesson 7: AI Incident Runbook
+### Intuition and Failure Modes
 
 An incident runbook turns monitoring into action. It should name severity, owner, detection signal, containment step, rollback path, privacy review, and postmortem questions.
 

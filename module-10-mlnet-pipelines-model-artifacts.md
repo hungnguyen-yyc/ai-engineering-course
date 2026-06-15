@@ -61,6 +61,15 @@ Trainer:
 The algorithm that learns from the transformed data.
 ```
 
+
+### Intuition and Failure Modes
+
+An ML.NET pipeline chains transforms and a trainer. Transforms convert raw columns into model-ready representation. The trainer learns from those transformed columns.
+
+The pipeline matters because it is the bridge between your application DTOs and the algorithm. If the pipeline changes, the meaning of the model changes.
+
+How it breaks: a model trained with one set of transforms is served with input shaped another way. The app may run, but predictions no longer mean what the evaluation said they meant.
+
 ## Lesson 2: IDataView
 
 ML.NET uses `IDataView` as a data abstraction.
@@ -73,6 +82,15 @@ It lets ML.NET handle data consistently whether it came from:
 - transformed pipelines
 
 You should still keep typed input classes because they make the application boundary easier to understand.
+
+
+### Intuition and Failure Modes
+
+`IDataView` is ML.NET's common data shape. It lets the library stream and transform data efficiently, but it can feel abstract compared with normal C# objects.
+
+Keep typed records at your app boundary and convert into `IDataView` near the training pipeline. That gives you both clarity and ML.NET compatibility.
+
+Common misconception: using `IDataView` means you can ignore schema. In reality, schema becomes more important because errors can be subtle.
 
 ## Lesson 3: Model Schema
 
@@ -94,6 +112,15 @@ Output columns:
 ```
 
 If serving code sends different columns or different meanings, predictions may be wrong even if the app compiles.
+
+
+### Intuition and Failure Modes
+
+The schema describes expected inputs and produced outputs. It is the contract between training and serving.
+
+A schema mismatch is not only a compile problem. It can be a meaning problem. A column called `Score` may exist, but if the feature order or encoding changed, the prediction is not comparable.
+
+How it breaks: a serving endpoint accepts a new category or renamed field without matching training behavior. The model responds, but the response is not trustworthy.
 
 ## Lesson 4: Model Metadata
 
@@ -127,6 +154,15 @@ Example:
 
 This metadata helps later modules serve, compare, monitor, and roll back models.
 
+
+### Intuition and Failure Modes
+
+Metadata is the model's memory. It records dataset version, feature version, trainer, settings, seed, schema hash, metrics, threshold, calibration notes, code version, and package versions.
+
+This is what lets you answer "what changed?" when a new model behaves differently. Without metadata, every investigation starts from archaeology.
+
+How it breaks: `model.zip` gets copied around without context. Later, no one knows whether it was trained on synthetic data, production-like data, old features, or a different threshold.
+
 ## Lesson 5: Reproducibility
 
 Reproducibility means you can explain how a model was created and recreate it closely enough to debug or improve it.
@@ -144,43 +180,8 @@ Minimum reproducibility habits:
 - Save code commit if using git
 - Keep generated artifacts outside source files
 
-## Deep Dive: Model Files Are Not Enough
 
-An ML.NET model artifact is only useful if you can explain what produced it and how to load it safely. The model file, schema, metadata, threshold, metrics, and preprocessing state form one unit.
-
-### Lesson 1: ML.NET Pipeline
-
-An ML.NET pipeline chains transforms and a trainer. Transforms convert raw columns into model-ready representation. The trainer learns from those transformed columns.
-
-The pipeline matters because it is the bridge between your application DTOs and the algorithm. If the pipeline changes, the meaning of the model changes.
-
-How it breaks: a model trained with one set of transforms is served with input shaped another way. The app may run, but predictions no longer mean what the evaluation said they meant.
-
-### Lesson 2: IDataView
-
-`IDataView` is ML.NET's common data shape. It lets the library stream and transform data efficiently, but it can feel abstract compared with normal C# objects.
-
-Keep typed records at your app boundary and convert into `IDataView` near the training pipeline. That gives you both clarity and ML.NET compatibility.
-
-Common misconception: using `IDataView` means you can ignore schema. In reality, schema becomes more important because errors can be subtle.
-
-### Lesson 3: Model Schema
-
-The schema describes expected inputs and produced outputs. It is the contract between training and serving.
-
-A schema mismatch is not only a compile problem. It can be a meaning problem. A column called `Score` may exist, but if the feature order or encoding changed, the prediction is not comparable.
-
-How it breaks: a serving endpoint accepts a new category or renamed field without matching training behavior. The model responds, but the response is not trustworthy.
-
-### Lesson 4: Model Metadata
-
-Metadata is the model's memory. It records dataset version, feature version, trainer, settings, seed, schema hash, metrics, threshold, calibration notes, code version, and package versions.
-
-This is what lets you answer "what changed?" when a new model behaves differently. Without metadata, every investigation starts from archaeology.
-
-How it breaks: `model.zip` gets copied around without context. Later, no one knows whether it was trained on synthetic data, production-like data, old features, or a different threshold.
-
-### Lesson 5: Reproducibility
+### Intuition and Failure Modes
 
 Perfect bit-for-bit reproducibility is not always realistic, but engineering reproducibility is still required. You should be able to recreate the training conditions closely enough to debug and compare.
 

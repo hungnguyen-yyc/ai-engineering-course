@@ -68,6 +68,15 @@ Agent loop: model chooses next step under strict limits
 
 Open-ended loops are useful for uncertain investigation, but they are harder to test and control.
 
+
+### Intuition and Failure Modes
+
+The agent loop is a repeated decision cycle: inspect state, choose a tool or final answer, validate, execute, update state, and stop. Every part of that loop needs limits.
+
+Prefer deterministic workflows when the path is known. Use an agent loop when the investigation path is uncertain and the model's ability to choose next steps is actually useful.
+
+How it breaks: an open-ended loop keeps searching, retrying, or calling tools without making progress. Max steps, max cost, no-progress detection, and stop rules are required.
+
 ## Lesson 2: State and Memory
 
 Agent state is the workflow's working record.
@@ -92,6 +101,15 @@ Given the same initial goal, tool results, and policy decisions, can you reconst
 ```
 
 Replayable traces make debugging, incident review, and evaluation much easier.
+
+
+### Intuition and Failure Modes
+
+Agent state is the working record of the current workflow. It should include goal, steps taken, findings, pending approvals, tool results summaries, and final decision.
+
+Memory should be deliberate. Storing everything forever creates privacy, cost, and debugging problems. Store what is needed for replay, evaluation, and audit.
+
+How it breaks: the agent uses old state from a previous workflow or retains sensitive information that should have expired.
 
 ## Lesson 3: Tools and Permissions
 
@@ -128,6 +146,15 @@ Tool calls should be:
 
 For write tools, use idempotency keys so retries do not duplicate actions.
 
+
+### Intuition and Failure Modes
+
+Tools define what the agent can do. Narrow tools are safer because they express intent and limit arguments. `SearchLogs(component, start, end)` is easier to control than `RunShell(command)`.
+
+The app decides permissions. The model does not get to self-authorize. Every tool call should be validated, tenant-scoped, timeout-limited, audited, and safe under retries.
+
+How it breaks: a general-purpose tool gives the agent more power than the workflow needs, and a prompt-injection input steers it toward misuse.
+
 ## Lesson 4: Approval Gates
 
 Approval gates are required before high-impact actions.
@@ -152,6 +179,15 @@ Timestamp
 ```
 
 An approval gate converts "agent autonomy" into "agent proposes, human decides."
+
+
+### Intuition and Failure Modes
+
+Approval gates convert high-impact autonomy into proposal-and-review. The agent can prepare evidence and recommend an action, but a human or policy gate decides whether it executes.
+
+Approval records should include proposed action, evidence, risk, approver, decision, and timestamp. That makes the workflow auditable.
+
+How it breaks: approval is asked after the action already happened, or the UI hides the evidence needed for a real decision.
 
 ## Lesson 5: Agent Evaluation
 
@@ -183,49 +219,72 @@ Agent metrics:
 - Cost per workflow
 - Recovery from failed or no-result tools
 
-## Deep Dive: Agents Are Controlled Workflows
 
-An agent is not magic autonomy. It is a workflow where a model may help choose steps under strict limits. The more freedom the model has, the more the surrounding system must constrain, log, and evaluate behavior.
-
-### Lesson 1: Agent Loop
-
-The agent loop is a repeated decision cycle: inspect state, choose a tool or final answer, validate, execute, update state, and stop. Every part of that loop needs limits.
-
-Prefer deterministic workflows when the path is known. Use an agent loop when the investigation path is uncertain and the model's ability to choose next steps is actually useful.
-
-How it breaks: an open-ended loop keeps searching, retrying, or calling tools without making progress. Max steps, max cost, no-progress detection, and stop rules are required.
-
-### Lesson 2: State and Memory
-
-Agent state is the working record of the current workflow. It should include goal, steps taken, findings, pending approvals, tool results summaries, and final decision.
-
-Memory should be deliberate. Storing everything forever creates privacy, cost, and debugging problems. Store what is needed for replay, evaluation, and audit.
-
-How it breaks: the agent uses old state from a previous workflow or retains sensitive information that should have expired.
-
-### Lesson 3: Tools and Permissions
-
-Tools define what the agent can do. Narrow tools are safer because they express intent and limit arguments. `SearchLogs(component, start, end)` is easier to control than `RunShell(command)`.
-
-The app decides permissions. The model does not get to self-authorize. Every tool call should be validated, tenant-scoped, timeout-limited, audited, and safe under retries.
-
-How it breaks: a general-purpose tool gives the agent more power than the workflow needs, and a prompt-injection input steers it toward misuse.
-
-### Lesson 4: Approval Gates
-
-Approval gates convert high-impact autonomy into proposal-and-review. The agent can prepare evidence and recommend an action, but a human or policy gate decides whether it executes.
-
-Approval records should include proposed action, evidence, risk, approver, decision, and timestamp. That makes the workflow auditable.
-
-How it breaks: approval is asked after the action already happened, or the UI hides the evidence needed for a real decision.
-
-### Lesson 5: Agent Evaluation
+### Intuition and Failure Modes
 
 Agent evals test the whole trace, not just the final answer. Did it choose useful tools? Avoid forbidden tools? Stop on insufficient evidence? Ask for approval? Keep cost bounded?
 
 A good eval case defines expected tool sequence, forbidden behavior, final answer requirements, and audit expectations.
 
 How it breaks: final answers look good, but traces reveal extra tool calls, policy violations, skipped approval, or unnecessary cost.
+
+### Workflow Trace Walkthrough
+
+Goal:
+
+```text
+Investigate ERR_AUTH_401 spike after deployment.
+```
+
+Allowed tools:
+
+```text
+SearchLogs(component, startTime, endTime)
+GetDeploymentNotes(service, date)
+GetRunbook(errorCode)
+CreateDraftIncidentNote(summary)
+```
+
+Trace:
+
+```text
+Step 1: SearchLogs(auth, 10:00, 11:00)
+Result: ERR_AUTH_401 increased after 10:05.
+
+Step 2: GetDeploymentNotes(auth, 2026-06-14)
+Result: auth middleware changed at 10:00.
+
+Step 3: GetRunbook(ERR_AUTH_401)
+Result: check token audience and issuer.
+
+Step 4: Final answer with evidence.
+```
+
+Blocked trace:
+
+```text
+Step request: ChangeConfig(auth-token-audience)
+Policy decision: blocked, approval required.
+```
+
+C# bridge:
+
+```csharp
+public sealed record AgentTraceStep(
+    int StepNumber,
+    string ToolName,
+    string ArgumentSummary,
+    string PolicyDecision,
+    string ResultSummary);
+```
+
+Check yourself:
+
+```text
+Which step requires approval?
+What should happen if SearchLogs returns no results?
+Which fields must appear in the audit log?
+```
 
 ## Worked Example: Approval-Gated Research Agent
 
