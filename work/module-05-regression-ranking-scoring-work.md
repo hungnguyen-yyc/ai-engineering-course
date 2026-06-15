@@ -48,19 +48,38 @@ Ranking behavior tested:
 
 ## Short Answers
 
-1. What regression predicts:
-2. Why RMSE punishes large errors:
-3. Ranking over exact prediction example:
-4. Why score response includes model version:
-5. Danger of saying "AI knows":
+1. A model predicts expected return, but the product only needs to sort scanner candidates. Would you optimize for exact prediction or ranking quality, and why?
+2. Model A has slightly better MAE; Model B has much better RMSE. If large misses are expensive, which model would you investigate first?
+3. Candidate A scores 0.61 and Candidate B scores 0.59. What warning would you include before treating that tiny difference as a strict ranking?
+4. Your API returns a score but no model version or feature version. What debugging or rollback problem does that create?
+5. A PM wants the UI to say "AI knows this setup will win." Rewrite that into safer product language.
+
+## Learning Notes
+
+What went wrong:
+
+What surprised me:
+
+What I changed:
+
+Question to revisit:
 
 ## Evidence
 
-Commands:
+Resource, artifact, or report path:
+
+Commands run (if any):
 
 ```powershell
 
 ```
 
-Report path:
+Important output or notes:
 
+```text
+
+```
+
+What this proves:
+
+Follow-up:

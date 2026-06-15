@@ -22,15 +22,21 @@ Cost estimate limit:
 
 | Tool | Read-only / gated / forbidden | Validation | Tenant scope | Idempotency | Result validation |
 |---|---|---|---|---|---|
+| Example: SearchKnowledgeBase | read-only | query length <= 500; no raw secrets | caller tenant only | query hash | citations must map to retrieved docs |
+| | | | | | |
 | | | | | | |
 
 ## Replayable Trace
 
 Trace ID:
-Steps:
-Tool calls:
-Policy decisions:
-Approvals:
+
+| Step | State before | Tool/action | Policy decision | Observation/result | State after |
+|---:|---|---|---|---|---|
+| Example: 1 | Need answer for TenantA policy question | SearchKnowledgeBase(query, tenantId) | allowed: read-only and tenant-scoped | Retrieved policy chunks 4, 7, 9 | Evidence collected |
+| 1 | | | | | |
+| 2 | | | | | |
+| 3 | | | | | |
+
 Final answer:
 
 ## Agent Evals
@@ -59,3 +65,8 @@ Saved artifacts:
 
 What should carry forward:
 
+Open risk or decision:
+
+Next action:
+
+Portfolio note:

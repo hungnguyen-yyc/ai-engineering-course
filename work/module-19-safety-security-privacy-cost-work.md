@@ -94,3 +94,8 @@ Saved artifacts:
 
 What should carry forward:
 
+Open risk or decision:
+
+Next action:
+
+Portfolio note:

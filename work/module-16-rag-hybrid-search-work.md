@@ -20,6 +20,9 @@ Hybrid merge/rerank:
 
 | Question | Expected chunks | Expected claims | Forbidden claims | Expected citations/refusal | Tenant constraint | Pass/fail rule | Result |
 |---|---|---|---|---|---|---|---|
+| Example: Which components had auth failures? | auth-service-chunk-42; gateway-chunk-17 | auth service failed 3 times; gateway returned 401 spikes | no failures found | cite both chunks | TenantA only | expected chunks in top 5 and every claim cited | |
+| Example: What is the refund policy for missing invoices? | billing-policy-chunk-08 | policy requires manual review | agent may refund automatically | cite policy or refuse if not found | TenantB only | no unauthorized chunks and no unsupported refund instruction | |
+| | | | | | | | |
 | | | | | | | | |
 
 ## Required Gates
@@ -57,3 +60,8 @@ Saved artifacts:
 
 What should carry forward:
 
+Open risk or decision:
+
+Next action:
+
+Portfolio note:

@@ -75,13 +75,32 @@ Most costly error:
 7. Validation vs test:
 8. Class imbalance:
 
+## Learning Notes
+
+What went wrong:
+
+What surprised me:
+
+What I changed:
+
+Question to revisit:
+
 ## Evidence
 
-Commands:
+Resource, artifact, or report path:
+
+Commands run (if any):
 
 ```powershell
 
 ```
 
-Report path:
+Important output or notes:
 
+```text
+
+```
+
+What this proves:
+
+Follow-up:

@@ -49,11 +49,32 @@ Calibration notes:
 5. Training/serving feature mismatch:
 6. Why threshold is saved:
 
+## Learning Notes
+
+What went wrong:
+
+What surprised me:
+
+What I changed:
+
+Question to revisit:
+
 ## Evidence
 
-Commands:
+Resource, artifact, or report path:
+
+Commands run (if any):
 
 ```powershell
 
 ```
 
+Important output or notes:
+
+```text
+
+```
+
+What this proves:
+
+Follow-up:

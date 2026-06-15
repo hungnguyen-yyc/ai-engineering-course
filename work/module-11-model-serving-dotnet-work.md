@@ -47,9 +47,24 @@ Fallback behavior:
 7. Why integration tests:
 8. Why fake auth still enforces tenant boundaries:
 
+## Learning Notes
+
+What went wrong:
+
+What surprised me:
+
+What I changed:
+
+Question to revisit:
+
 ## Capstone Milestone 3
 
 Saved artifacts:
 
 What should carry forward:
 
+Open risk or decision:
+
+Next action:
+
+Portfolio note:

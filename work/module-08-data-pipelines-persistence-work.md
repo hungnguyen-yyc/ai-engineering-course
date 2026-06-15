@@ -58,9 +58,24 @@ Access-control note:
 7. Why `CancellationToken` matters:
 8. Why retries are bounded:
 
+## Learning Notes
+
+What went wrong:
+
+What surprised me:
+
+What I changed:
+
+Question to revisit:
+
 ## Capstone Milestone 2
 
 Saved artifacts:
 
 What should carry forward:
 
+Open risk or decision:
+
+Next action:
+
+Portfolio note:

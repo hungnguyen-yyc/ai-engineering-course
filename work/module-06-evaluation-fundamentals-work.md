@@ -56,11 +56,32 @@ Evidence/source requirement:
 6. Why threshold selection uses validation:
 7. Why sample counts matter:
 
+## Learning Notes
+
+What went wrong:
+
+What surprised me:
+
+What I changed:
+
+Question to revisit:
+
 ## Evidence
 
-Commands:
+Resource, artifact, or report path:
+
+Commands run (if any):
 
 ```powershell
 
 ```
 
+Important output or notes:
+
+```text
+
+```
+
+What this proves:
+
+Follow-up:

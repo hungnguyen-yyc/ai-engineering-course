@@ -5,6 +5,8 @@ public enum WorksheetSectionKind
     Freeform,
     Status,
     Structured,
+    DiagnosticScores,
+    Table,
     Checklist,
     MultipleChoice,
     ShortAnswers,
@@ -38,6 +40,9 @@ public sealed record WorksheetField(
     int Rows = 3,
     string CodeLanguage = "",
     string Placeholder = "",
+    string GroupKey = "",
+    string GroupLabel = "",
+    string TableColumn = "",
     bool IsRequired = true)
 {
     public IReadOnlyList<WorksheetOption> Choices => Options ?? Array.Empty<WorksheetOption>();

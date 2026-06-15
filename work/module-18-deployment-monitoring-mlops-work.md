@@ -6,7 +6,7 @@ Date started:
 Date completed:
 Self-score:
 
-## Aspire Composition
+## Phase 1: Aspire Composition
 
 AppHost:
 API:
@@ -15,7 +15,7 @@ Database:
 Vector store:
 Other dependencies:
 
-## Telemetry Evidence
+## Phase 2: Telemetry Evidence
 
 Service name/version/environment:
 Trace ID:
@@ -27,7 +27,14 @@ Cost estimate meter:
 Blocked-action meter:
 Dashboard or OTLP evidence:
 
-## CI/CD Gates
+## Phase 3: Secrets and Config
+
+Provider binding:
+`IOptions<T>` validation:
+Missing secret fails startup:
+Rotation/expiry notes:
+
+## Phase 4: CI/CD Gates
 
 - [ ] Restore
 - [ ] Build
@@ -37,19 +44,12 @@ Dashboard or OTLP evidence:
 - [ ] Eval gate
 - [ ] Publish/smoke test
 
-## Secrets and Config
-
-Provider binding:
-`IOptions<T>` validation:
-Missing secret fails startup:
-Rotation/expiry notes:
-
-## Redaction and Budget Tests
+## Phase 5: Redaction and Budget Tests
 
 Redaction tests:
 Budget deny/degrade/circuit-break tests:
 
-## Incident Runbook
+## Phase 6: Incident Runbook
 
 Preparation:
 Detection/analysis:
@@ -76,3 +76,8 @@ Saved artifacts:
 
 What should carry forward:
 
+Open risk or decision:
+
+Next action:
+
+Portfolio note:

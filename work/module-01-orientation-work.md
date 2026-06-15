@@ -8,31 +8,39 @@ Self-score:
 
 ## Product Map
 
-Product goal:
+This is a first draft, not a final product spec. It is okay to write "not sure yet" and revise after Modules 03-06.
+
+Domain/example I am using:
+
+Product goal, in plain English:
 
 User problem:
 
-AI task:
+AI task draft:
+
+Sentence frame: Given ___, predict/generate ___, so the product can ___.
 
 Inputs available at prediction time:
 
-Features:
+Features or context:
 
 Label or desired output:
 
-Prediction:
+Prediction or generated output:
 
-Decision the product might make:
+Decision supported:
 
 Feedback signals:
 
-Evaluation metrics:
+Evaluation checks:
 
-Safety constraints:
+Safety constraint:
 
-First AI feature I would build:
+First safe AI feature:
 
-Why this feature is safe enough to start:
+Why this is safe enough to start:
+
+What I am unsure about:
 
 ## Practice Answers
 
@@ -76,7 +84,23 @@ Why this is RAG/LLM instead of classic supervised ML:
 
 ## Evidence
 
-Links or notes:
+Resource, artifact, or report path:
+
+Commands run (if any):
+
+```powershell
+
+```
+
+Important output or notes:
+
+```text
+
+```
+
+What this proves:
+
+Follow-up:
 
 ## Reflection
 
@@ -85,4 +109,3 @@ What clicked:
 What still feels fuzzy:
 
 Next review date:
-

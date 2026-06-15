@@ -509,6 +509,17 @@ textarea:focus,
   text-transform: uppercase;
 }
 
+.field-hint {
+  margin: -0.1rem 0 0.45rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.field-hint p {
+  margin: 0;
+}
+
 .compact-field .field-label {
   margin: 0;
 }
@@ -542,6 +553,120 @@ textarea:focus,
   display: block;
   color: var(--blue);
   font-size: 1rem;
+}
+
+.diagnostic-rubric {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-top: 0.9rem;
+}
+
+.diagnostic-rubric span {
+  padding: 0.55rem;
+  border: 1px solid rgba(47, 92, 170, 0.18);
+  border-radius: 6px;
+  background: #f4f7fc;
+  color: #32435e;
+  font-size: 0.78rem;
+  line-height: 1.25;
+}
+
+.diagnostic-rubric strong {
+  display: block;
+  color: var(--blue);
+  font-size: 1rem;
+}
+
+.diagnostic-table-wrap {
+  width: 100%;
+  margin-top: 0.9rem;
+  overflow-x: auto;
+}
+
+.diagnostic-table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+}
+
+.diagnostic-table th,
+.diagnostic-table td {
+  padding: 0.55rem;
+  border: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.diagnostic-table th {
+  background: var(--surface-alt);
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.diagnostic-table td:nth-child(2) {
+  width: 6.5rem;
+}
+
+.diagnostic-area {
+  display: block;
+  font-weight: 750;
+}
+
+.diagnostic-score {
+  min-width: 5.5rem;
+  padding-inline: 0.5rem;
+}
+
+.worksheet-table-wrap {
+  width: 100%;
+  margin-top: 0.9rem;
+  overflow-x: auto;
+}
+
+.worksheet-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+}
+
+.worksheet-table th,
+.worksheet-table td {
+  padding: 0.55rem;
+  border: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.worksheet-table thead th {
+  background: var(--surface-alt);
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.worksheet-table tbody th {
+  min-width: 5.5rem;
+  background: #fbfcf8;
+  color: var(--ink);
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.worksheet-table .text-input,
+.worksheet-table textarea {
+  min-width: 11rem;
+  padding: 0.55rem;
+  font-size: 0.92rem;
+}
+
+.worksheet-table textarea {
+  min-height: 4.8rem;
+}
+
+.worksheet-table .table-input {
+  min-height: 2.35rem;
 }
 
 .score-grid {
@@ -806,11 +931,75 @@ textarea:focus,
 
   .compact-field,
   .score-rubric,
+  .diagnostic-rubric,
   .score-grid {
     grid-template-columns: 1fr;
   }
 
   .choice-option {
     grid-template-columns: auto 1.5rem minmax(0, 1fr);
+  }
+
+  .diagnostic-table {
+    min-width: 0;
+  }
+
+  .diagnostic-table thead {
+    display: none;
+  }
+
+  .diagnostic-table,
+  .diagnostic-table tbody,
+  .diagnostic-table tr,
+  .diagnostic-table td,
+  .worksheet-table,
+  .worksheet-table tbody,
+  .worksheet-table tr,
+  .worksheet-table th,
+  .worksheet-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .diagnostic-table tr,
+  .worksheet-table tr {
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fffefa;
+  }
+
+  .diagnostic-table td,
+  .worksheet-table th,
+  .worksheet-table td {
+    border: 0;
+  }
+
+  .worksheet-table {
+    min-width: 0;
+  }
+
+  .worksheet-table thead {
+    display: none;
+  }
+
+  .worksheet-table tbody th {
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-alt);
+  }
+
+  .worksheet-table td::before {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: var(--muted);
+    content: attr(data-label);
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  .worksheet-table .text-input,
+  .worksheet-table textarea {
+    min-width: 0;
   }
 }

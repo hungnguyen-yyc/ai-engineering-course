@@ -8,6 +8,8 @@ Self-score:
 
 ## Diagnostic Scores
 
+Score each area from 0 to 3. Use the notes column for what to review, not for long answers.
+
 | Area | Score 0-3 | Notes / Review Needed |
 |---|---:|---|
 | C# records, interfaces, DTOs | | |
@@ -33,12 +35,19 @@ Self-score:
 - [ ] Explain why an API key should not be committed.
 - [ ] Explain TP, FP, TN, FN with an example.
 
-## Weak Spots To Revisit
+## Review Plan
 
-- 
+Use this section to turn low scores into a small action plan. Focus especially on areas scored 0 or 1.
+
+Areas scored 0-1:
+First review topic:
+Smallest practice task:
+Module where this will matter:
+When I will revisit this:
+Done when:
 
 ## Ready To Start?
 
 Decision:
 Reason:
-
+First review target:

@@ -156,6 +156,12 @@ public sealed partial class CourseRepository
         WorksheetSection section,
         IReadOnlyDictionary<string, string> answers)
     {
+        if (section.Kind == WorksheetSectionKind.Table)
+        {
+            WriteTableSectionAnswers(writer, section, answers);
+            return;
+        }
+
         foreach (var field in section.Fields)
         {
             answers.TryGetValue(field.Key, out var answer);
@@ -180,6 +186,90 @@ public sealed partial class CourseRepository
             }
 
             if (field.Kind is WorksheetFieldKind.TextArea or WorksheetFieldKind.MultipleChoice)
+            {
+                writer.WriteLine($"### {field.Label}");
+                writer.WriteLine();
+                writer.WriteLine(string.IsNullOrWhiteSpace(answer) ? "_No answer yet._" : answer);
+                writer.WriteLine();
+                continue;
+            }
+
+            writer.WriteLine($"- **{field.Label}:** {(string.IsNullOrWhiteSpace(answer) ? "_No answer yet._" : answer)}");
+        }
+    }
+
+    private static void WriteTableSectionAnswers(
+        StringWriter writer,
+        WorksheetSection section,
+        IReadOnlyDictionary<string, string> answers)
+    {
+        var fields = section.Fields
+            .Where(field => !string.IsNullOrWhiteSpace(field.GroupKey))
+            .ToArray();
+        if (fields.Length == 0)
+        {
+            writer.WriteLine("_No answer yet._");
+            return;
+        }
+
+        var rowHeader = string.IsNullOrWhiteSpace(fields[0].PromptMarkdown)
+            ? "Row"
+            : fields[0].PromptMarkdown;
+        var columns = fields
+            .Select(field => field.TableColumn)
+            .Where(column => !string.IsNullOrWhiteSpace(column))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        writer.WriteLine("| " + string.Join(" | ", new[] { rowHeader }.Concat(columns).Select(EscapeTableCell)) + " |");
+        writer.WriteLine("| " + string.Join(" | ", Enumerable.Repeat("---", columns.Length + 1)) + " |");
+
+        foreach (var row in fields.GroupBy(field => field.GroupKey))
+        {
+            var rowLabel = row.FirstOrDefault()?.GroupLabel ?? row.Key;
+            var cells = new List<string> { rowLabel };
+
+            foreach (var column in columns)
+            {
+                var field = row.FirstOrDefault(item => string.Equals(item.TableColumn, column, StringComparison.OrdinalIgnoreCase));
+                if (field is null || !answers.TryGetValue(field.Key, out var answer) || string.IsNullOrWhiteSpace(answer))
+                {
+                    cells.Add("_No answer yet._");
+                    continue;
+                }
+
+                cells.Add(answer.Trim());
+            }
+
+            writer.WriteLine("| " + string.Join(" | ", cells.Select(EscapeTableCell)) + " |");
+        }
+
+        var extraFields = section.Fields
+            .Where(field => string.IsNullOrWhiteSpace(field.GroupKey))
+            .ToArray();
+        if (extraFields.Length == 0)
+        {
+            return;
+        }
+
+        writer.WriteLine();
+        foreach (var field in extraFields)
+        {
+            answers.TryGetValue(field.Key, out var answer);
+            answer = answer?.Trim() ?? "";
+
+            if (field.Kind is WorksheetFieldKind.Code)
+            {
+                writer.WriteLine($"### {field.Label}");
+                writer.WriteLine();
+                writer.WriteLine($"```{field.CodeLanguage}".TrimEnd());
+                writer.WriteLine(string.IsNullOrWhiteSpace(answer) ? "" : answer);
+                writer.WriteLine("```");
+                writer.WriteLine();
+                continue;
+            }
+
+            if (field.Kind is WorksheetFieldKind.TextArea)
             {
                 writer.WriteLine($"### {field.Label}");
                 writer.WriteLine();
@@ -268,10 +358,45 @@ public sealed partial class CourseRepository
             kind = WorksheetSectionKind.Status;
             fields = BuildStatusFields(sectionKey);
         }
+        else if (normalizedTitle == "diagnostic scores")
+        {
+            kind = WorksheetSectionKind.DiagnosticScores;
+            fields = BuildDiagnosticScoreFields(sectionKey, promptMarkdown);
+        }
+        else if (normalizedTitle == "ready to start?")
+        {
+            kind = WorksheetSectionKind.Structured;
+            fields = BuildReadyToStartFields(sectionKey);
+        }
+        else if (normalizedTitle == "review plan")
+        {
+            kind = WorksheetSectionKind.Structured;
+            fields = BuildReviewPlanFields(sectionKey);
+        }
+        else if (normalizedTitle == "product map")
+        {
+            kind = WorksheetSectionKind.Structured;
+            fields = BuildProductMapFields(sectionKey);
+        }
+        else if (normalizedTitle.StartsWith("capstone milestone", StringComparison.Ordinal))
+        {
+            kind = WorksheetSectionKind.Structured;
+            fields = BuildCapstoneMilestoneFields(sectionKey);
+        }
+        else if (normalizedTitle == "evidence")
+        {
+            kind = WorksheetSectionKind.Structured;
+            fields = BuildEvidenceFields(sectionKey);
+        }
         else if (normalizedTitle.Contains("multiple-choice") || normalizedTitle.Contains("multiple choice"))
         {
             kind = WorksheetSectionKind.MultipleChoice;
             fields = BuildMultipleChoiceFields(sectionKey, promptMarkdown, lessonMarkdown);
+        }
+        else if (LooksLikeMarkdownTable(promptMarkdown))
+        {
+            kind = WorksheetSectionKind.Table;
+            fields = BuildMarkdownTableFields(sectionKey, title, promptMarkdown);
         }
         else if (LooksLikeChecklist(promptMarkdown))
         {
@@ -393,6 +518,334 @@ public sealed partial class CourseRepository
         ];
     }
 
+    private IReadOnlyList<WorksheetField> BuildDiagnosticScoreFields(string sectionKey, string promptMarkdown)
+    {
+        var rows = MarkdownTableRowRegex()
+            .Matches(promptMarkdown)
+            .Select(match => match.Groups["area"].Value.Trim())
+            .Where(area =>
+                !string.IsNullOrWhiteSpace(area) &&
+                !area.Equals("Area", StringComparison.OrdinalIgnoreCase) &&
+                !area.StartsWith("---", StringComparison.Ordinal))
+            .ToArray();
+
+        if (rows.Length == 0)
+        {
+            rows =
+            [
+                "C# records, interfaces, DTOs",
+                "Async / CancellationToken",
+                ".NET CLI",
+                "ASP.NET Core basics",
+                "Worker Service basics",
+                "xUnit testing",
+                "JSON / CSV parsing",
+                "SQL basics",
+                "Probability / metrics",
+                "Statistics / train-test split",
+                "Vectors / cosine similarity",
+                "Security / PII / secrets",
+                "Git basics"
+            ];
+        }
+
+        var fields = new List<WorksheetField>(rows.Length * 2);
+        foreach (var area in rows)
+        {
+            var key = Slug(area);
+            fields.Add(new WorksheetField(
+                $"{sectionKey}.{key}.score",
+                area,
+                WorksheetFieldKind.Select,
+                Options: DiagnosticScoreOptions()));
+            fields.Add(new WorksheetField(
+                $"{sectionKey}.{key}.notes",
+                $"{area} notes",
+                WorksheetFieldKind.Text,
+                IsRequired: false));
+        }
+
+        return fields;
+    }
+
+    private static IReadOnlyList<WorksheetField> BuildReadyToStartFields(string sectionKey)
+    {
+        return
+        [
+            new(
+                $"{sectionKey}.decision",
+                "Decision",
+                WorksheetFieldKind.Select,
+                Options:
+                [
+                    new("start-module-1", "Start Module 1 now"),
+                    new("start-with-review", "Start Module 1, but review weak spots alongside it"),
+                    new("pause-for-prereqs", "Pause and strengthen prerequisites first")
+                ]),
+            new(
+                $"{sectionKey}.reason",
+                "Reason",
+                WorksheetFieldKind.TextArea,
+                Rows: 4),
+            new(
+                $"{sectionKey}.first-review-target",
+                "First review target",
+                WorksheetFieldKind.Text,
+                IsRequired: false)
+        ];
+    }
+
+    private static IReadOnlyList<WorksheetField> BuildReviewPlanFields(string sectionKey)
+    {
+        return
+        [
+            new(
+                $"{sectionKey}.low-score-areas",
+                "Areas scored 0-1",
+                WorksheetFieldKind.TextArea,
+                Rows: 3,
+                Placeholder: "Example: vectors, statistics, SQL joins"),
+            new(
+                $"{sectionKey}.first-review-topic",
+                "First review topic",
+                WorksheetFieldKind.Text,
+                Placeholder: "Example: false positives / false negatives"),
+            new(
+                $"{sectionKey}.smallest-practice-task",
+                "Smallest practice task",
+                WorksheetFieldKind.TextArea,
+                Rows: 3,
+                Placeholder: "Example: write a tiny confusion-matrix explanation"),
+            new(
+                $"{sectionKey}.module-where-this-matters",
+                "Module where this will matter",
+                WorksheetFieldKind.Text,
+                Placeholder: "Example: Module 04"),
+            new(
+                $"{sectionKey}.revisit-date",
+                "When I will revisit this",
+                WorksheetFieldKind.Date,
+                IsRequired: false),
+            new(
+                $"{sectionKey}.done-when",
+                "Done when",
+                WorksheetFieldKind.TextArea,
+                Rows: 3,
+                Placeholder: "Example: I can explain TP, FP, TN, FN without notes")
+        ];
+    }
+
+    private IReadOnlyList<WorksheetField> BuildProductMapFields(string sectionKey)
+    {
+        WorksheetField Field(
+            string key,
+            string label,
+            WorksheetFieldKind kind,
+            string hint,
+            string placeholder,
+            int rows = 3,
+            bool isRequired = true)
+        {
+            return new WorksheetField(
+                $"{sectionKey}.{key}",
+                label,
+                kind,
+                PromptMarkdown: hint,
+                PromptHtml: InlineMarkdownToHtml(hint),
+                Rows: rows,
+                Placeholder: placeholder,
+                IsRequired: isRequired);
+        }
+
+        return
+        [
+            Field(
+                "domain",
+                "Domain/example I am using",
+                WorksheetFieldKind.Text,
+                "Pick one concrete example so the terms have somewhere to attach. You can use stock automation, support tickets, document Q&A, or another simple domain.",
+                "Example: stock scanner, support ticket triage, course-notes Q&A",
+                rows: 1),
+            Field(
+                "product-goal",
+                "Product goal, in plain English",
+                WorksheetFieldKind.TextArea,
+                "Describe the useful outcome first. Do not worry about model type yet.",
+                "Example: Help a user find the best trade setups faster.",
+                rows: 3),
+            Field(
+                "user-problem",
+                "User problem",
+                WorksheetFieldKind.TextArea,
+                "Name the pain, bottleneck, confusion, or risk the user has before AI enters the picture.",
+                "Example: Too many scanner results to review manually.",
+                rows: 3),
+            Field(
+                "ai-task-draft",
+                "AI task draft",
+                WorksheetFieldKind.TextArea,
+                "Use this sentence frame: **Given** ___, **predict/generate** ___, **so the product can** ___. A rough answer is fine.",
+                "Example: Given scanner snapshots, predict whether Target1 hits before StopLoss, so the product can rank candidates.",
+                rows: 4),
+            Field(
+                "inputs-available-at-prediction-time",
+                "Inputs available at prediction time",
+                WorksheetFieldKind.TextArea,
+                "Only list information the system truly has before the prediction or answer. This is where you start catching leakage.",
+                "Example: current scanner snapshot, market regime, indicator values known at scan time.",
+                rows: 4),
+            Field(
+                "features-or-context",
+                "Features or context",
+                WorksheetFieldKind.TextArea,
+                "For classic ML, list feature columns. For LLM/RAG, list retrieved context or structured inputs.",
+                "Example: MomentumQuality, WeeklyAligned, RiskRewardRatio, EarningsRiskFlag.",
+                rows: 4),
+            Field(
+                "label-or-desired-output",
+                "Label or desired output",
+                WorksheetFieldKind.TextArea,
+                "For supervised ML, this is the historical answer. For LLM/RAG, this is the output shape you expect.",
+                "Example: Target1HitBeforeStopWithin10Days true/false.",
+                rows: 3),
+            Field(
+                "prediction-or-generated-output",
+                "Prediction or generated output",
+                WorksheetFieldKind.TextArea,
+                "This is what the model returns before the product decides what to do with it.",
+                "Example: Probability that Target1 is reached before StopLoss.",
+                rows: 3),
+            Field(
+                "decision-supported",
+                "Decision supported",
+                WorksheetFieldKind.TextArea,
+                "Name the product action or human decision. Keep it separate from the model output.",
+                "Example: Rank candidate higher/lower in the scanner; do not place an order.",
+                rows: 3),
+            Field(
+                "feedback-signals",
+                "Feedback signals",
+                WorksheetFieldKind.TextArea,
+                "What later evidence tells you whether the prediction or generated output was useful?",
+                "Example: Target1 hit, StopLoss hit, P&L, user accepted/rejected.",
+                rows: 3),
+            Field(
+                "evaluation-checks",
+                "Evaluation checks",
+                WorksheetFieldKind.TextArea,
+                "Pick one to three ways you might measure quality. These can be imperfect first guesses.",
+                "Example: precision, recall, calibration, profit simulation, groundedness.",
+                rows: 3),
+            Field(
+                "safety-constraint",
+                "Safety constraint",
+                WorksheetFieldKind.TextArea,
+                "Name one thing the system must not do, or one guardrail it must enforce.",
+                "Example: Never place live orders from the AI score alone.",
+                rows: 3),
+            Field(
+                "first-safe-ai-feature",
+                "First safe AI feature",
+                WorksheetFieldKind.TextArea,
+                "Choose the smallest useful feature with low downside. Module 01 is about choosing a safe learning surface.",
+                "Example: Rank scanner candidates for review only.",
+                rows: 3),
+            Field(
+                "why-safe-enough",
+                "Why this is safe enough to start",
+                WorksheetFieldKind.TextArea,
+                "Explain why a mistake is visible, reversible, or contained.",
+                "Example: It only changes ranking for review; it does not trade or notify customers automatically.",
+                rows: 3),
+            Field(
+                "unclear-or-assumptions",
+                "What I am unsure about",
+                WorksheetFieldKind.TextArea,
+                "Use this to mark guesses instead of forcing fake confidence. Later modules will clean this up.",
+                "Example: I am not sure which label is best yet.",
+                rows: 3,
+                isRequired: false)
+        ];
+    }
+
+    private static IReadOnlyList<WorksheetField> BuildEvidenceFields(string sectionKey)
+    {
+        return
+        [
+            new(
+                $"{sectionKey}.artifact-path",
+                "Resource, artifact, or report path",
+                WorksheetFieldKind.Text,
+                Placeholder: "Example: reports/module-04-classifier.md or src/AiCourse.Tests/..."),
+            new(
+                $"{sectionKey}.commands-run",
+                "Commands run (if any)",
+                WorksheetFieldKind.Code,
+                Rows: 5,
+                CodeLanguage: "powershell",
+                Placeholder: "Example: dotnet test",
+                IsRequired: false),
+            new(
+                $"{sectionKey}.important-output",
+                "Important output or notes",
+                WorksheetFieldKind.Code,
+                Rows: 5,
+                CodeLanguage: "text",
+                Placeholder: "Paste only the few lines that prove the result, not the full log.",
+                IsRequired: false),
+            new(
+                $"{sectionKey}.what-this-proves",
+                "What this proves",
+                WorksheetFieldKind.TextArea,
+                Rows: 4,
+                Placeholder: "Explain what evidence this gives you about correctness, quality, or risk."),
+            new(
+                $"{sectionKey}.follow-up",
+                "Follow-up",
+                WorksheetFieldKind.TextArea,
+                Rows: 3,
+                Placeholder: "Any missing test, weak metric, or improvement to carry into the next module.",
+                IsRequired: false)
+        ];
+    }
+
+    private static IReadOnlyList<WorksheetField> BuildCapstoneMilestoneFields(string sectionKey)
+    {
+        return
+        [
+            new(
+                $"{sectionKey}.saved-artifacts",
+                "Saved artifacts",
+                WorksheetFieldKind.TextArea,
+                Rows: 4,
+                Placeholder: "List paths to code, reports, datasets, screenshots, or notes produced in this milestone."),
+            new(
+                $"{sectionKey}.what-should-carry-forward",
+                "What should carry forward",
+                WorksheetFieldKind.TextArea,
+                Rows: 4,
+                Placeholder: "Name the decision, artifact, schema, metric, or constraint that later modules must reuse."),
+            new(
+                $"{sectionKey}.open-risk-or-decision",
+                "Open risk or decision",
+                WorksheetFieldKind.TextArea,
+                Rows: 3,
+                Placeholder: "Example: dataset still too small; threshold choice needs validation; tenant filter not tested."),
+            new(
+                $"{sectionKey}.next-action",
+                "Next action",
+                WorksheetFieldKind.Text,
+                Placeholder: "Example: use this dataset contract in Module 04"),
+            new(
+                $"{sectionKey}.portfolio-note",
+                "Portfolio note",
+                WorksheetFieldKind.TextArea,
+                Rows: 3,
+                Placeholder: "One sentence you could reuse later in the final README.",
+                IsRequired: false)
+        ];
+    }
+
     private IReadOnlyList<WorksheetField> BuildMultipleChoiceFields(
         string sectionKey,
         string promptMarkdown,
@@ -495,6 +948,207 @@ public sealed partial class CourseRepository
             .ToArray();
     }
 
+    private IReadOnlyList<WorksheetField> BuildMarkdownTableFields(string sectionKey, string title, string promptMarkdown)
+    {
+        if (!TryParseMarkdownTable(promptMarkdown, out var table))
+        {
+            return [];
+        }
+
+        var headers = table.Headers;
+        IReadOnlyList<string[]> originalRows = table.Rows.Count == 0
+            ? [Enumerable.Repeat("", headers.Count).ToArray()]
+            : table.Rows;
+        var isBlankTemplate = originalRows.All(row => row.All(string.IsNullOrWhiteSpace));
+        IReadOnlyList<string[]> rows = originalRows;
+
+        if (isBlankTemplate && rows.Count <= 1)
+        {
+            var rowCount = DefaultBlankTableRowCount(title);
+            rows = Enumerable
+                .Range(0, rowCount)
+                .Select(_ => Enumerable.Repeat("", headers.Count).ToArray())
+                .ToArray();
+        }
+
+        var fields = new List<WorksheetField>();
+        var usedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var rowHeader = "Row";
+        var firstAnswerRowIndex = rows
+            .Select((row, index) => new
+            {
+                Row = row,
+                Index = index,
+                Label = row.Length > 0 && !string.IsNullOrWhiteSpace(row[0])
+                    ? row[0].Trim()
+                    : $"Row {index + 1}"
+            })
+            .FirstOrDefault(item => !item.Label.StartsWith("Example", StringComparison.OrdinalIgnoreCase))
+            ?.Index ?? 0;
+
+        for (var rowIndex = 0; rowIndex < rows.Count; rowIndex++)
+        {
+            var row = rows[rowIndex];
+            var hasStaticRowLabel = row.Length > 0 && !string.IsNullOrWhiteSpace(row[0]);
+            var groupLabel = hasStaticRowLabel ? row[0].Trim() : $"Row {rowIndex + 1}";
+            var groupKey = $"row-{rowIndex + 1}";
+            var startColumn = hasStaticRowLabel ? 1 : 0;
+            var rowIsExample = groupLabel.StartsWith("Example", StringComparison.OrdinalIgnoreCase);
+            var rowHasContent = row.Any(cell => !string.IsNullOrWhiteSpace(cell));
+
+            if (hasStaticRowLabel && headers.Count > 0)
+            {
+                rowHeader = headers[0];
+            }
+
+            for (var columnIndex = startColumn; columnIndex < headers.Count; columnIndex++)
+            {
+                var column = string.IsNullOrWhiteSpace(headers[columnIndex])
+                    ? $"Column {columnIndex + 1}"
+                    : headers[columnIndex].Trim();
+                var kind = InferTableFieldKind(title, column);
+                var key = UniqueFieldKey(
+                    $"{sectionKey}.{Slug(groupLabel)}.{Slug(column)}",
+                    usedKeys);
+                var cellExample = columnIndex < row.Length ? row[columnIndex].Trim() : "";
+                var isRequired = !rowIsExample && (rowIndex == firstAnswerRowIndex || rowHasContent);
+
+                fields.Add(new WorksheetField(
+                    key,
+                    column,
+                    kind,
+                    PromptMarkdown: rowHeader,
+                    Rows: kind == WorksheetFieldKind.TextArea ? 3 : 1,
+                    Placeholder: !string.IsNullOrWhiteSpace(cellExample)
+                        ? $"Example: {cellExample}"
+                        : BuildTablePlaceholder(title, groupLabel, column),
+                    GroupKey: groupKey,
+                    GroupLabel: groupLabel,
+                    TableColumn: column,
+                    IsRequired: isRequired));
+            }
+        }
+
+        fields.AddRange(BuildStructuredFields(sectionKey, title, promptMarkdown));
+        return fields;
+    }
+
+    private sealed record MarkdownTable(
+        IReadOnlyList<string> Headers,
+        IReadOnlyList<string[]> Rows);
+
+    private static bool TryParseMarkdownTable(string markdown, out MarkdownTable table)
+    {
+        var lines = markdown
+            .Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Split('\n');
+
+        table = new MarkdownTable([], []);
+
+        for (var i = 0; i < lines.Length - 1; i++)
+        {
+            if (!IsMarkdownTableLine(lines[i]) || !IsMarkdownTableSeparator(lines[i + 1]))
+            {
+                continue;
+            }
+
+            var headers = ParseMarkdownTableCells(lines[i]);
+            if (headers.Count == 0)
+            {
+                return false;
+            }
+
+            var rows = new List<string[]>();
+            for (var rowIndex = i + 2; rowIndex < lines.Length; rowIndex++)
+            {
+                if (!IsMarkdownTableLine(lines[rowIndex]))
+                {
+                    break;
+                }
+
+                if (IsMarkdownTableSeparator(lines[rowIndex]))
+                {
+                    continue;
+                }
+
+                var cells = ParseMarkdownTableCells(lines[rowIndex]).ToArray();
+                if (cells.Length < headers.Count)
+                {
+                    cells = cells.Concat(Enumerable.Repeat("", headers.Count - cells.Length)).ToArray();
+                }
+
+                if (cells.Length > headers.Count)
+                {
+                    cells = cells.Take(headers.Count).ToArray();
+                }
+
+                rows.Add(cells);
+            }
+
+            table = new MarkdownTable(headers, rows);
+            return true;
+        }
+
+        return false;
+    }
+
+    private static IReadOnlyList<string> ParseMarkdownTableCells(string line)
+    {
+        var trimmed = line.Trim();
+        if (trimmed.StartsWith("|", StringComparison.Ordinal))
+        {
+            trimmed = trimmed[1..];
+        }
+
+        if (trimmed.EndsWith("|", StringComparison.Ordinal))
+        {
+            trimmed = trimmed[..^1];
+        }
+
+        return trimmed
+            .Split('|')
+            .Select(cell => cell.Trim())
+            .ToArray();
+    }
+
+    private static bool IsMarkdownTableLine(string line)
+    {
+        return line.TrimStart().StartsWith("|", StringComparison.Ordinal) &&
+            line.TrimEnd().EndsWith("|", StringComparison.Ordinal);
+    }
+
+    private static bool IsMarkdownTableSeparator(string line)
+    {
+        if (!IsMarkdownTableLine(line))
+        {
+            return false;
+        }
+
+        return ParseMarkdownTableCells(line)
+            .All(cell => TableSeparatorCellRegex().IsMatch(cell));
+    }
+
+    private static int DefaultBlankTableRowCount(string title)
+    {
+        var normalized = title.ToLowerInvariant();
+        if (normalized.Contains("feature list"))
+        {
+            return 6;
+        }
+
+        if (normalized.Contains("eval matrix"))
+        {
+            return 5;
+        }
+
+        if (normalized.Contains("tool"))
+        {
+            return 4;
+        }
+
+        return 3;
+    }
+
     private IReadOnlyList<WorksheetField> BuildNumberedAnswerFields(string sectionKey, string promptMarkdown)
     {
         return NumberedPromptRegex()
@@ -521,7 +1175,12 @@ public sealed partial class CourseRepository
         string? pendingLabel = null;
         var autoCodeIndex = 1;
 
-        void AddField(string label, WorksheetFieldKind kind, string codeLanguage = "", int rows = 3)
+        void AddField(
+            string label,
+            WorksheetFieldKind kind,
+            string codeLanguage = "",
+            int rows = 3,
+            string placeholder = "")
         {
             var key = UniqueFieldKey($"{sectionKey}.{Slug(label)}", usedKeys);
             fields.Add(new WorksheetField(
@@ -529,7 +1188,10 @@ public sealed partial class CourseRepository
                 label,
                 kind,
                 Rows: rows,
-                CodeLanguage: codeLanguage));
+                CodeLanguage: codeLanguage,
+                Placeholder: string.IsNullOrWhiteSpace(placeholder)
+                    ? BuildPlaceholder(title, label, kind)
+                    : placeholder));
         }
 
         void FlushPending()
@@ -571,7 +1233,13 @@ public sealed partial class CourseRepository
                         : title;
                 }
 
-                AddField(label, WorksheetFieldKind.Code, language, EstimateCodeRows(code.ToString()));
+                var codeText = code.ToString().Trim();
+                AddField(
+                    label,
+                    WorksheetFieldKind.Code,
+                    language,
+                    EstimateCodeRows(codeText),
+                    codeText);
                 pendingLabel = null;
                 continue;
             }
@@ -631,6 +1299,120 @@ public sealed partial class CourseRepository
         return matches.Count >= 2;
     }
 
+    private static bool LooksLikeMarkdownTable(string promptMarkdown)
+    {
+        return TryParseMarkdownTable(promptMarkdown, out _);
+    }
+
+    private static WorksheetFieldKind InferTableFieldKind(string sectionTitle, string column)
+    {
+        var text = $"{sectionTitle} {column}".ToLowerInvariant();
+        if (text.Contains("definition") ||
+            text.Contains("behavior") ||
+            text.Contains("state") ||
+            text.Contains("risk") ||
+            text.Contains("notes") ||
+            text.Contains("metrics") ||
+            text.Contains("decision") ||
+            text.Contains("abuse") ||
+            text.Contains("control") ||
+            text.Contains("test") ||
+            text.Contains("signal") ||
+            text.Contains("claim") ||
+            text.Contains("citation") ||
+            text.Contains("rule") ||
+            text.Contains("result"))
+        {
+            return WorksheetFieldKind.TextArea;
+        }
+
+        return WorksheetFieldKind.Text;
+    }
+
+    private static string BuildPlaceholder(string sectionTitle, string label, WorksheetFieldKind kind)
+    {
+        var text = $"{sectionTitle} {label}".ToLowerInvariant();
+        if (kind == WorksheetFieldKind.Code)
+        {
+            if (text.Contains("command") || text.Contains("run") || text.Contains("build") || text.Contains("test"))
+            {
+                return "Example: dotnet test";
+            }
+
+            if (text.Contains("output"))
+            {
+                return "Paste only the lines that prove the result.";
+            }
+
+            return "Paste a compact snippet, tree, JSON sample, or trace.";
+        }
+
+        if (text.Contains("artifact") || text.Contains("path") || text.Contains("report"))
+        {
+            return "Example: reports/module-04-classifier.md";
+        }
+
+        if (text.Contains("metric"))
+        {
+            return "Example: Precision=0.82, Recall=0.71, F1=0.76";
+        }
+
+        if (text.Contains("risk") || text.Contains("leakage"))
+        {
+            return "Name the concrete failure mode and how you checked it.";
+        }
+
+        if (text.Contains("decision"))
+        {
+            return "State the decision and the evidence behind it.";
+        }
+
+        if (text.Contains("carry forward"))
+        {
+            return "What later modules should reuse or remember.";
+        }
+
+        if (text.Contains("why"))
+        {
+            return "Explain the reasoning, not just the answer.";
+        }
+
+        return "";
+    }
+
+    private static string BuildTablePlaceholder(string sectionTitle, string rowLabel, string column)
+    {
+        var text = $"{sectionTitle} {column}".ToLowerInvariant();
+        if (text.Contains("metric") || text.Contains("precision") || text.Contains("recall") || text.Contains("accuracy") ||
+            text.Contains("value") || text.Contains("rows") || text.Contains("tp") || text.Contains("fp") ||
+            text.Contains("fn") || text.Contains("tn"))
+        {
+            return "Number or metric value";
+        }
+
+        if (text.Contains("risk") || text.Contains("forbidden") || text.Contains("abuse"))
+        {
+            return "Concrete risk, forbidden behavior, or abuse case";
+        }
+
+        if (text.Contains("control") || text.Contains("validation") || text.Contains("approval"))
+        {
+            return "Guardrail, validation rule, approval, or test";
+        }
+
+        if (text.Contains("result") || text.Contains("decision"))
+        {
+            return "Pass/fail, ship/no-ship, or observed result";
+        }
+
+        if (!string.IsNullOrWhiteSpace(rowLabel) && rowLabel.StartsWith("Row ", StringComparison.OrdinalIgnoreCase))
+        {
+            return $"Enter {column.ToLowerInvariant()}";
+        }
+
+        return "";
+    }
+
     private static WorksheetFieldKind InferFieldKind(string sectionTitle, string label)
     {
         var text = $"{sectionTitle} {label}".ToLowerInvariant();
@@ -672,6 +1454,20 @@ public sealed partial class CourseRepository
         return label.Trim().TrimEnd(':').Trim();
     }
 
+    private static string EscapeTableCell(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return "";
+        }
+
+        return value
+            .Replace("|", "\\|", StringComparison.Ordinal)
+            .Replace("\r\n", "<br>", StringComparison.Ordinal)
+            .Replace("\n", "<br>", StringComparison.Ordinal)
+            .Trim();
+    }
+
     private static bool IsContainerLabel(string? label)
     {
         return label is not null &&
@@ -700,6 +1496,17 @@ public sealed partial class CourseRepository
             new("C", "C"),
             new("D", "D"),
             new("E", "E")
+        ];
+    }
+
+    private static IReadOnlyList<WorksheetOption> DiagnosticScoreOptions()
+    {
+        return
+        [
+            new("0", "0 - I do not know this yet"),
+            new("1", "1 - I recognize the term"),
+            new("2", "2 - I can follow a guided example"),
+            new("3", "3 - I can use it independently")
         ];
     }
 
@@ -773,6 +1580,12 @@ public sealed partial class CourseRepository
 
     [GeneratedRegex(@"^\s*(?:[-*]\s+)?(?:\d+\.\s*)?(?<label>[^:#`|\[\]\r\n][^:`|\[\]\r\n]{0,90}):\s*$")]
     private static partial Regex FieldLabelRegex();
+
+    [GeneratedRegex(@"^\|\s*(?<area>[^|]+?)\s*\|\s*[^|]*\|\s*[^|]*\|$", RegexOptions.Multiline)]
+    private static partial Regex MarkdownTableRowRegex();
+
+    [GeneratedRegex(@"^:?-{3,}:?$")]
+    private static partial Regex TableSeparatorCellRegex();
 
     [GeneratedRegex(@"[^a-z0-9]+")]
     private static partial Regex SlugUnsafeRegex();

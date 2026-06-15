@@ -15,6 +15,12 @@ Prediction time:
 
 | Feature | Type | Definition | Available at prediction time? | Missing behavior | Preprocessing state | Leakage risk |
 |---|---|---|---|---|---|---|
+| Example: TicketAgeMinutes | numeric | Minutes between ticket creation and prediction time | yes | default 0 if missing created time; add WasCreatedAtMissing | no fitted state | low if computed only from prediction timestamp |
+| | | | | | | |
+| | | | | | | |
+| | | | | | | |
+| | | | | | | |
+| | | | | | | |
 | | | | | | | |
 
 ## Train-Only Preprocessing
@@ -44,11 +50,32 @@ Online/offline skew risk:
 5. Why feature docs matter:
 6. Why full-dataset scaler fitting leaks:
 
+## Learning Notes
+
+What went wrong:
+
+What surprised me:
+
+What I changed:
+
+Question to revisit:
+
 ## Evidence
 
-Commands:
+Resource, artifact, or report path:
+
+Commands run (if any):
 
 ```powershell
 
 ```
 
+Important output or notes:
+
+```text
+
+```
+
+What this proves:
+
+Follow-up:

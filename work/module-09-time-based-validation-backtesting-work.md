@@ -34,17 +34,38 @@ Backtesting/product simulation notes:
 
 ## Short Answers
 
-1. Event time:
-2. Why random split can leak:
-3. Walk-forward validation:
-4. Backtesting vs model evaluation:
-5. Temporal leakage example:
+1. A dataset has `CreatedAt`, `UpdatedAt`, and `ResolvedAt`. Which timestamp would you use as event time for predicting escalation risk, and why?
+2. A random split gives excellent metrics, but walk-forward validation is much worse. What kind of leakage or drift would you investigate first?
+3. One validation window trains through March 31 and tests March 15-31. What is invalid about that window?
+4. A classifier has good AUROC, but the backtest loses money after costs. What does backtesting measure that model evaluation does not?
+5. A feature called `HighestPriceNext10Days` improves validation results. Why is that a red flag, and what would you replace it with?
+
+## Learning Notes
+
+What went wrong:
+
+What surprised me:
+
+What I changed:
+
+Question to revisit:
 
 ## Evidence
 
-Commands:
+Resource, artifact, or report path:
+
+Commands run (if any):
 
 ```powershell
 
 ```
 
+Important output or notes:
+
+```text
+
+```
+
+What this proves:
+
+Follow-up:

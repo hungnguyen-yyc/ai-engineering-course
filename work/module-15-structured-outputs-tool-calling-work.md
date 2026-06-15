@@ -17,6 +17,8 @@ Validation rules:
 
 | Tool | Side effect | Credential scope | Tenant scope | Max rate | Approval need | Idempotency key | Forbidden args | Audit fields |
 |---|---|---|---|---:|---|---|---|---|
+| Example: SearchLogs | read-only | service account with log-read scope | tenant-filtered | 10/min | none | query hash | tenantId override, raw SQL | timestamp, caller, tenantId, queryHash, resultCount |
+| | | | | | | | | |
 | | | | | | | | | |
 
 ## Tests
@@ -48,9 +50,20 @@ Blocked call:
 
 ## Evidence
 
-Commands:
+Resource, artifact, or report path:
+
+Commands run (if any):
 
 ```powershell
 
 ```
 
+Important output or notes:
+
+```text
+
+```
+
+What this proves:
+
+Follow-up:

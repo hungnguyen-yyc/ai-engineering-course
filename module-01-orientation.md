@@ -483,6 +483,8 @@ This is the AI engineering habit: make vague ideas measurable, testable, and saf
 
      You can use stock automation, or choose another domain if it feels clearer.
 
+Treat this as a guided first draft. You are not expected to produce a perfect product map yet. The goal is to practice separating product goal, model output, product decision, evidence, and safety constraints. If a field feels uncertain, write your best guess and mark what you are unsure about; later modules will make these choices more precise.
+
 Use this template:
 
 ```text

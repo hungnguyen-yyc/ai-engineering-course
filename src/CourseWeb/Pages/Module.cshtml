@@ -88,7 +88,154 @@
                                     </div>
                                 }
 
-                                @if (worksheetSection.HasFields)
+                                @if (worksheetSection.Kind == WorksheetSectionKind.DiagnosticScores)
+                                {
+                                    <div class="diagnostic-rubric" aria-label="Diagnostic score rubric">
+                                        <span><strong>0</strong> I do not know this yet</span>
+                                        <span><strong>1</strong> I recognize the term</span>
+                                        <span><strong>2</strong> I can follow a guided example</span>
+                                        <span><strong>3</strong> I can use it independently</span>
+                                    </div>
+
+                                    <div class="diagnostic-table-wrap">
+                                        <table class="diagnostic-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Area</th>
+                                                    <th>Score</th>
+                                                    <th>Notes / review needed</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @for (var i = 0; i < worksheetSection.Fields.Count; i += 2)
+                                                {
+                                                    var scoreField = worksheetSection.Fields[i];
+                                                    var notesField = i + 1 < worksheetSection.Fields.Count ? worksheetSection.Fields[i + 1] : null;
+                                                    var scoreAnswer = workspace.Answers.TryGetValue(scoreField.Key, out var scoreValue) ? scoreValue : "";
+                                                    var notesAnswer = notesField is not null && workspace.Answers.TryGetValue(notesField.Key, out var notesValue) ? notesValue : "";
+                                                    <tr>
+                                                        <td>
+                                                            <label class="diagnostic-area" for="@FieldId(scoreField.Key)">@scoreField.Label</label>
+                                                        </td>
+                                                        <td>
+                                                            <select class="select-input diagnostic-score" id="@FieldId(scoreField.Key)" name="answers:@scoreField.Key">
+                                                                <option value="">Score</option>
+                                                                @foreach (var choice in scoreField.Choices)
+                                                                {
+                                                                    var selected = string.Equals(scoreAnswer, choice.Value, StringComparison.OrdinalIgnoreCase);
+                                                                    <option value="@choice.Value" selected="@selected">@choice.Value</option>
+                                                                }
+                                                            </select>
+                                                        </td>
+                                                        <td>
+                                                            @if (notesField is not null)
+                                                            {
+                                                                <input class="text-input" aria-label="@notesField.Label" name="answers:@notesField.Key" type="text" value="@notesAnswer" placeholder="What should you review?" />
+                                                            }
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                }
+                                else if (worksheetSection.Kind == WorksheetSectionKind.Table)
+                                {
+                                    var tableFields = worksheetSection.Fields
+                                        .Where(field => !string.IsNullOrWhiteSpace(field.GroupKey))
+                                        .ToArray();
+                                    var rowHeader = string.IsNullOrWhiteSpace(tableFields.FirstOrDefault()?.PromptMarkdown)
+                                        ? "Row"
+                                        : tableFields.First().PromptMarkdown;
+                                    var columns = tableFields
+                                        .Select(field => string.IsNullOrWhiteSpace(field.TableColumn) ? field.Label : field.TableColumn)
+                                        .Where(column => !string.IsNullOrWhiteSpace(column))
+                                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                                        .ToArray();
+                                    var tableRows = tableFields
+                                        .GroupBy(field => field.GroupKey)
+                                        .ToArray();
+                                    var extraFields = worksheetSection.Fields
+                                        .Where(field => string.IsNullOrWhiteSpace(field.GroupKey))
+                                        .ToArray();
+
+                                    <div class="worksheet-table-wrap">
+                                        <table class="worksheet-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>@rowHeader</th>
+                                                    @foreach (var column in columns)
+                                                    {
+                                                        <th>@column</th>
+                                                    }
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var row in tableRows)
+                                                {
+                                                    var rowLabel = row.FirstOrDefault()?.GroupLabel ?? row.Key;
+                                                    <tr>
+                                                        <th scope="row">@rowLabel</th>
+                                                        @foreach (var column in columns)
+                                                        {
+                                                            var tableField = row.FirstOrDefault(field =>
+                                                                string.Equals(field.TableColumn, column, StringComparison.OrdinalIgnoreCase));
+                                                            <td data-label="@column">
+                                                                @if (tableField is not null)
+                                                                {
+                                                                    var tableFieldId = FieldId(tableField.Key);
+                                                                    var tableAnswer = workspace.Answers.TryGetValue(tableField.Key, out var storedTableValue) ? storedTableValue : "";
+                                                                    if (tableField.Kind == WorksheetFieldKind.TextArea)
+                                                                    {
+                                                                        <textarea class="table-textarea" id="@tableFieldId" name="answers:@tableField.Key" rows="@tableField.Rows" placeholder="@tableField.Placeholder">@tableAnswer</textarea>
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <input class="text-input table-input" id="@tableFieldId" name="answers:@tableField.Key" type="text" value="@tableAnswer" placeholder="@tableField.Placeholder" />
+                                                                    }
+                                                                }
+                                                            </td>
+                                                        }
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    @if (extraFields.Length > 0)
+                                    {
+                                        <div class="field-stack table-extra-fields">
+                                            @foreach (var field in extraFields)
+                                            {
+                                                var fieldAnswer = workspace.Answers.TryGetValue(field.Key, out var storedValue) ? storedValue : "";
+                                                var fieldId = FieldId(field.Key);
+
+                                                if (field.Kind == WorksheetFieldKind.Code)
+                                                {
+                                                    <div class="field-group">
+                                                        <label class="field-label" for="@fieldId">@field.Label</label>
+                                                        <textarea class="code-input" id="@fieldId" name="answers:@field.Key" rows="@field.Rows" spellcheck="false" placeholder="@field.Placeholder">@fieldAnswer</textarea>
+                                                    </div>
+                                                }
+                                                else if (field.Kind == WorksheetFieldKind.TextArea)
+                                                {
+                                                    <div class="field-group">
+                                                        <label class="field-label" for="@fieldId">@field.Label</label>
+                                                        <textarea id="@fieldId" name="answers:@field.Key" rows="@field.Rows" placeholder="@field.Placeholder">@fieldAnswer</textarea>
+                                                    </div>
+                                                }
+                                                else
+                                                {
+                                                    <div class="field-group compact-field">
+                                                        <label class="field-label" for="@fieldId">@field.Label</label>
+                                                        <input class="text-input" id="@fieldId" name="answers:@field.Key" type="text" value="@fieldAnswer" placeholder="@field.Placeholder" />
+                                                    </div>
+                                                }
+                                            }
+                                        </div>
+                                    }
+                                }
+                                else if (worksheetSection.HasFields)
                                 {
                                     <div class="field-stack">
                                         @foreach (var field in worksheetSection.Fields)
@@ -101,6 +248,10 @@
                                                 case WorksheetFieldKind.Select:
                                                     <div class="field-group">
                                                         <label class="field-label" for="@fieldId">@field.Label</label>
+                                                        @if (!string.IsNullOrWhiteSpace(field.PromptHtml))
+                                                        {
+                                                            <div class="field-hint">@Html.Raw(field.PromptHtml)</div>
+                                                        }
                                                         <select class="select-input" id="@fieldId" name="answers:@field.Key">
                                                             <option value="">Choose</option>
                                                             @foreach (var choice in field.Choices)
@@ -113,8 +264,13 @@
                                                     break;
 
                                                 case WorksheetFieldKind.Date:
-                                                    <div class="field-group compact-field">
+                                                    var dateHasHint = !string.IsNullOrWhiteSpace(field.PromptHtml);
+                                                    <div class="field-group @(dateHasHint ? "" : "compact-field")">
                                                         <label class="field-label" for="@fieldId">@field.Label</label>
+                                                        @if (dateHasHint)
+                                                        {
+                                                            <div class="field-hint">@Html.Raw(field.PromptHtml)</div>
+                                                        }
                                                         <input class="text-input" id="@fieldId" name="answers:@field.Key" type="date" value="@fieldAnswer" />
                                                     </div>
                                                     break;
@@ -173,21 +329,34 @@
                                                 case WorksheetFieldKind.Code:
                                                     <div class="field-group">
                                                         <label class="field-label" for="@fieldId">@field.Label</label>
-                                                        <textarea class="code-input" id="@fieldId" name="answers:@field.Key" rows="@field.Rows" spellcheck="false">@fieldAnswer</textarea>
+                                                        @if (!string.IsNullOrWhiteSpace(field.PromptHtml))
+                                                        {
+                                                            <div class="field-hint">@Html.Raw(field.PromptHtml)</div>
+                                                        }
+                                                        <textarea class="code-input" id="@fieldId" name="answers:@field.Key" rows="@field.Rows" spellcheck="false" placeholder="@field.Placeholder">@fieldAnswer</textarea>
                                                     </div>
                                                     break;
 
                                                 case WorksheetFieldKind.TextArea:
                                                     <div class="field-group">
                                                         <label class="field-label" for="@fieldId">@field.Label</label>
-                                                        <textarea id="@fieldId" name="answers:@field.Key" rows="@field.Rows">@fieldAnswer</textarea>
+                                                        @if (!string.IsNullOrWhiteSpace(field.PromptHtml))
+                                                        {
+                                                            <div class="field-hint">@Html.Raw(field.PromptHtml)</div>
+                                                        }
+                                                        <textarea id="@fieldId" name="answers:@field.Key" rows="@field.Rows" placeholder="@field.Placeholder">@fieldAnswer</textarea>
                                                     </div>
                                                     break;
 
                                                 default:
-                                                    <div class="field-group compact-field">
+                                                    var hasHint = !string.IsNullOrWhiteSpace(field.PromptHtml);
+                                                    <div class="field-group @(hasHint ? "" : "compact-field")">
                                                         <label class="field-label" for="@fieldId">@field.Label</label>
-                                                        <input class="text-input" id="@fieldId" name="answers:@field.Key" type="text" value="@fieldAnswer" />
+                                                        @if (hasHint)
+                                                        {
+                                                            <div class="field-hint">@Html.Raw(field.PromptHtml)</div>
+                                                        }
+                                                        <input class="text-input" id="@fieldId" name="answers:@field.Key" type="text" value="@fieldAnswer" placeholder="@field.Placeholder" />
                                                     </div>
                                                     break;
                                             }
