@@ -74,8 +74,7 @@ public sealed class ModuleModel(CourseRepository repository) : PageModel
             .Where(pair => pair.Key.StartsWith(prefix, StringComparison.Ordinal))
             .ToDictionary(
                 pair => pair.Key[prefix.Length..],
-                pair => pair.Value.ToString(),
+                pair => pair.Value.Count == 0 ? "" : pair.Value[^1] ?? "",
                 StringComparer.OrdinalIgnoreCase);
     }
 }
-

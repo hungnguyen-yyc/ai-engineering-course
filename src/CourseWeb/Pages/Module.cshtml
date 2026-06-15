@@ -1,4 +1,5 @@
 @page "/module/{id?}"
+@using CourseWeb.Models
 @model ModuleModel
 @{
     var workspace = Model.Workspace!;
@@ -26,7 +27,7 @@
             <div>
                 <p class="eyebrow">Module @workspace.Module.Number</p>
                 <h1>@workspace.Module.Title</h1>
-                <p class="module-subtitle">@workspace.Module.AnsweredCount of @workspace.Module.SectionCount worksheet sections answered</p>
+                <p class="module-subtitle">@workspace.Module.AnsweredCount of @workspace.Module.SectionCount assessment items completed</p>
             </div>
             <div class="module-actions">
                 <a class="button-link secondary" asp-page-handler="Download" asp-route-id="@workspace.Module.Number">Download Answers</a>
@@ -71,17 +72,139 @@
                     @foreach (var worksheetSection in workspace.Sections)
                     {
                         var answer = workspace.Answers.TryGetValue(worksheetSection.Key, out var value) ? value : "";
-                        <section class="answer-card">
+                        var sectionClass = $"answer-card section-{worksheetSection.Kind.ToString().ToLowerInvariant()}";
+                        <section class="@sectionClass">
                             <details open>
                                 <summary>@worksheetSection.Title</summary>
-                                @if (!string.IsNullOrWhiteSpace(worksheetSection.PromptMarkdown))
+
+                                @if (worksheetSection.Kind == WorksheetSectionKind.Status)
                                 {
-                                    <div class="prompt markdown-body">
-                                        @Html.Raw(worksheetSection.PromptHtml)
+                                    <div class="score-rubric" aria-label="Self-score rubric">
+                                        <span><strong>1</strong> Followed along</span>
+                                        <span><strong>2</strong> Completed with help</span>
+                                        <span><strong>3</strong> Can explain it</span>
+                                        <span><strong>4</strong> Can modify it</span>
+                                        <span><strong>5</strong> Can reuse it</span>
                                     </div>
                                 }
-                                <label class="answer-label" for="answer-@worksheetSection.Key">Your answer</label>
-                                <textarea id="answer-@worksheetSection.Key" name="answers:@worksheetSection.Key" rows="7">@answer</textarea>
+
+                                @if (worksheetSection.HasFields)
+                                {
+                                    <div class="field-stack">
+                                        @foreach (var field in worksheetSection.Fields)
+                                        {
+                                            var fieldAnswer = workspace.Answers.TryGetValue(field.Key, out var storedValue) ? storedValue : "";
+                                            var fieldId = FieldId(field.Key);
+
+                                            @switch (field.Kind)
+                                            {
+                                                case WorksheetFieldKind.Select:
+                                                    <div class="field-group">
+                                                        <label class="field-label" for="@fieldId">@field.Label</label>
+                                                        <select class="select-input" id="@fieldId" name="answers:@field.Key">
+                                                            <option value="">Choose</option>
+                                                            @foreach (var choice in field.Choices)
+                                                            {
+                                                                var selected = string.Equals(fieldAnswer, choice.Value, StringComparison.OrdinalIgnoreCase);
+                                                                <option value="@choice.Value" selected="@selected">@choice.Label</option>
+                                                            }
+                                                        </select>
+                                                    </div>
+                                                    break;
+
+                                                case WorksheetFieldKind.Date:
+                                                    <div class="field-group compact-field">
+                                                        <label class="field-label" for="@fieldId">@field.Label</label>
+                                                        <input class="text-input" id="@fieldId" name="answers:@field.Key" type="date" value="@fieldAnswer" />
+                                                    </div>
+                                                    break;
+
+                                                case WorksheetFieldKind.Score:
+                                                    <fieldset class="field-group">
+                                                        <legend class="field-label">@field.Label</legend>
+                                                        <div class="score-grid">
+                                                            @foreach (var choice in field.Choices)
+                                                            {
+                                                                var selected = string.Equals(fieldAnswer, choice.Value, StringComparison.OrdinalIgnoreCase);
+                                                                <label class="score-option">
+                                                                    <input type="radio" name="answers:@field.Key" value="@choice.Value" checked="@selected" />
+                                                                    <span>@choice.Value</span>
+                                                                    <small>@choice.Label</small>
+                                                                </label>
+                                                            }
+                                                        </div>
+                                                    </fieldset>
+                                                    break;
+
+                                                case WorksheetFieldKind.MultipleChoice:
+                                                    <fieldset class="field-group mc-question">
+                                                        <legend class="field-label">@field.Label</legend>
+                                                        <input type="hidden" name="answers:@field.Key" value="" />
+                                                        @if (!string.IsNullOrWhiteSpace(field.PromptHtml))
+                                                        {
+                                                            <div class="mc-prompt">@Html.Raw(field.PromptHtml)</div>
+                                                        }
+                                                        <div class="choice-list">
+                                                            @foreach (var choice in field.Choices)
+                                                            {
+                                                                var selected = string.Equals(fieldAnswer, choice.Value, StringComparison.OrdinalIgnoreCase);
+                                                                var choiceHtml = string.IsNullOrWhiteSpace(choice.LabelHtml) ? choice.Label : choice.LabelHtml;
+                                                                <label class="choice-option">
+                                                                    <input type="radio" name="answers:@field.Key" value="@choice.Value" checked="@selected" />
+                                                                    <strong>@choice.Value</strong>
+                                                                    <span>@Html.Raw(choiceHtml)</span>
+                                                                </label>
+                                                            }
+                                                        </div>
+                                                    </fieldset>
+                                                    break;
+
+                                                case WorksheetFieldKind.Checkbox:
+                                                    var checkedValue = string.Equals(fieldAnswer, "true", StringComparison.OrdinalIgnoreCase);
+                                                    <div class="field-group check-field">
+                                                        <input type="hidden" name="answers:@field.Key" value="false" />
+                                                        <label class="check-row">
+                                                            <input type="checkbox" name="answers:@field.Key" value="true" checked="@checkedValue" />
+                                                            <span>@field.Label</span>
+                                                        </label>
+                                                    </div>
+                                                    break;
+
+                                                case WorksheetFieldKind.Code:
+                                                    <div class="field-group">
+                                                        <label class="field-label" for="@fieldId">@field.Label</label>
+                                                        <textarea class="code-input" id="@fieldId" name="answers:@field.Key" rows="@field.Rows" spellcheck="false">@fieldAnswer</textarea>
+                                                    </div>
+                                                    break;
+
+                                                case WorksheetFieldKind.TextArea:
+                                                    <div class="field-group">
+                                                        <label class="field-label" for="@fieldId">@field.Label</label>
+                                                        <textarea id="@fieldId" name="answers:@field.Key" rows="@field.Rows">@fieldAnswer</textarea>
+                                                    </div>
+                                                    break;
+
+                                                default:
+                                                    <div class="field-group compact-field">
+                                                        <label class="field-label" for="@fieldId">@field.Label</label>
+                                                        <input class="text-input" id="@fieldId" name="answers:@field.Key" type="text" value="@fieldAnswer" />
+                                                    </div>
+                                                    break;
+                                            }
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    @if (!string.IsNullOrWhiteSpace(worksheetSection.PromptMarkdown))
+                                    {
+                                        <div class="prompt markdown-body">
+                                            @Html.Raw(worksheetSection.PromptHtml)
+                                        </div>
+                                    }
+                                    <label class="answer-label" for="@FieldId(worksheetSection.Key)">Your answer</label>
+                                    <textarea id="@FieldId(worksheetSection.Key)" name="answers:@worksheetSection.Key" rows="7">@answer</textarea>
+                                }
                             </details>
                         </section>
                     }
@@ -116,3 +239,10 @@
         </nav>
     </main>
 </div>
+
+@functions {
+    private static string FieldId(string key)
+    {
+        return $"answer-{key.Replace(".", "-", StringComparison.Ordinal).Replace(":", "-", StringComparison.Ordinal)}";
+    }
+}
